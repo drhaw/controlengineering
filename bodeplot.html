@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bode Plot Interactive Tutor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        .math-font {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+        /* Custom scrollbar for clean UI */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+                    B(ω)
+                </div>
+                <div>
+                    <h1 id="ui-title" class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Tutor Interaktif Rajah Bode</h1>
+                    <p id="ui-subtitle" class="text-xs text-slate-500">Panduan Langkah demi Langkah Analisis Sambutan Frekuensi</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Rules Reference Button -->
+                <button onclick="openRulesModal()" class="px-3.5 py-2 rounded-xl bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    <span id="ui-btn-rules">Jadual Peraturan</span>
+                </button>
+
+                <!-- Bilingual Switcher (BM / EN) -->
+                <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                    <button id="lang-ms" onclick="setLanguage('ms')" class="px-2.5 py-1 rounded-lg text-xs font-bold transition bg-white text-indigo-600 shadow-sm">BM</button>
+                    <button id="lang-en" onclick="setLanguage('en')" class="px-2.5 py-1 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900">EN</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Left Column: Transfer Function Selector & 4-Step Guided Tutorial -->
+        <div class="lg:col-span-5 flex flex-col gap-5">
+
+            <!-- System Preset Selector -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                <label id="ui-select-label" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                    1. Pilih Fungsi Pindah (Transfer Function)
+                </label>
+                <div class="grid grid-cols-2 gap-2" id="presetButtons">
+                    <button onclick="selectSystem('sys1')" id="btn-sys1" class="p-2.5 rounded-xl border text-left transition border-indigo-600 bg-indigo-50/70 text-indigo-900">
+                        <div class="text-xs font-bold">Contoh Kuliah 1</div>
+                        <div class="math-font text-xs mt-0.5 text-slate-700">H(s) = 100 / (s + 30)</div>
+                    </button>
+                    <button onclick="selectSystem('sys2')" id="btn-sys2" class="p-2.5 rounded-xl border border-slate-200 hover:border-indigo-300 text-left transition">
+                        <div class="text-xs font-bold">Contoh Kuliah 2</div>
+                        <div class="math-font text-xs mt-0.5 text-slate-700">H(s) = 30(s+10)/((s+3)(s+50))</div>
+                    </button>
+                    <button onclick="selectSystem('sys3')" id="btn-sys3" class="p-2.5 rounded-xl border border-slate-200 hover:border-indigo-300 text-left transition">
+                        <div class="text-xs font-bold">Kutub Kompleks</div>
+                        <div class="math-font text-xs mt-0.5 text-slate-700">G(s) = 400 / (s² + 4s + 100)</div>
+                    </button>
+                    <button onclick="selectSystem('sys4')" id="btn-sys4" class="p-2.5 rounded-xl border border-slate-200 hover:border-indigo-300 text-left transition">
+                        <div class="text-xs font-bold">Sistem Integrator</div>
+                        <div class="math-font text-xs mt-0.5 text-slate-700">G(s) = 20 / (s(s+2)(s+10))</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 4-Step Progress Stepper -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex-1 flex flex-col">
+                <div class="flex items-center justify-between mb-3">
+                    <span id="ui-steps-header" class="text-xs font-bold uppercase tracking-wider text-slate-500">Prosedur 4 Langkah Bode</span>
+                    <span id="step-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700">Langkah 1 / 4</span>
+                </div>
+
+                <!-- Step Pills -->
+                <div class="grid grid-cols-4 gap-1.5 mb-5">
+                    <button onclick="goToStep(1)" id="step-tab-1" class="py-2 px-1 rounded-xl text-xs font-bold text-center transition bg-indigo-600 text-white shadow-sm">
+                        1. Piawai
+                    </button>
+                    <button onclick="goToStep(2)" id="step-tab-2" class="py-2 px-1 rounded-xl text-xs font-bold text-center transition bg-slate-100 text-slate-600 hover:bg-slate-200">
+                        2. Pecahkan
+                    </button>
+                    <button onclick="goToStep(3)" id="step-tab-3" class="py-2 px-1 rounded-xl text-xs font-bold text-center transition bg-slate-100 text-slate-600 hover:bg-slate-200">
+                        3. Individu
+                    </button>
+                    <button onclick="goToStep(4)" id="step-tab-4" class="py-2 px-1 rounded-xl text-xs font-bold text-center transition bg-slate-100 text-slate-600 hover:bg-slate-200">
+                        4. Jumlahkan
+                    </button>
+                </div>
+
+                <!-- Dynamic Step Content Container -->
+                <div id="step-content-area" class="flex-1 flex flex-col justify-between">
+                    <!-- Populated via JS -->
+                </div>
+
+                <!-- Step Navigation Controls -->
+                <div class="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+                    <button id="btn-prev-step" onclick="prevStep()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs sm:text-sm font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed">
+                        ← Sebelum
+                    </button>
+                    <button id="btn-next-step" onclick="nextStep()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 text-xs sm:text-sm font-semibold transition shadow-sm">
+                        Seterusnya →
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Right Column: Interactive Semi-Log Bode Canvas & Controls -->
+        <div class="lg:col-span-7 flex flex-col gap-5">
+
+            <!-- Plot Controls & Live Readout -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-4">
+                    <label class="inline-flex items-center gap-2 cursor-pointer text-xs sm:text-sm font-medium text-slate-700">
+                        <input type="checkbox" id="toggle-asymp" checked onchange="drawAllPlots()" class="rounded text-indigo-600 focus:ring-indigo-500 w-4 h-4">
+                        <span id="ui-chk-asymp">Garis Asimptot (Lurus)</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2 cursor-pointer text-xs sm:text-sm font-medium text-slate-700">
+                        <input type="checkbox" id="toggle-exact" checked onchange="drawAllPlots()" class="rounded text-indigo-600 focus:ring-indigo-500 w-4 h-4">
+                        <span id="ui-chk-exact">Lengkung Sebenar (Exact)</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2 cursor-pointer text-xs sm:text-sm font-medium text-slate-700">
+                        <input type="checkbox" id="toggle-parts" checked onchange="drawAllPlots()" class="rounded text-indigo-600 focus:ring-indigo-500 w-4 h-4">
+                        <span id="ui-chk-parts">Komponen Individu</span>
+                    </label>
+                </div>
+
+                <!-- Hover Readout Pill -->
+                <div id="hover-readout" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white math-font text-xs flex items-center gap-3 shadow-sm">
+                    <span id="readout-w">ω: -- rad/s</span>
+                    <span class="text-slate-500">|</span>
+                    <span id="readout-mag" class="text-emerald-400">Mag: -- dB</span>
+                    <span class="text-slate-500">|</span>
+                    <span id="readout-phase" class="text-amber-400">Fasa: --°</span>
+                </div>
+            </div>
+
+            <!-- Magnitude Plot Card -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col">
+                <div class="flex items-center justify-between mb-2">
+                    <h2 id="ui-mag-title" class="text-sm font-bold text-slate-800">Plot Magnitud: 20 log₁₀|G(jω)| (dB)</h2>
+                    <div id="legend-container" class="flex flex-wrap items-center gap-2 text-[11px]"></div>
+                </div>
+                <div class="relative w-full h-60 sm:h-64 bg-slate-50 rounded-xl border border-slate-200 overflow-hidden">
+                    <canvas id="magCanvas"></canvas>
+                </div>
+            </div>
+
+            <!-- Phase Plot Card -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col">
+                <div class="flex items-center justify-between mb-2">
+                    <h2 id="ui-phase-title" class="text-sm font-bold text-slate-800">Plot Fasa: ∠G(jω) (Darjah / Degrees)</h2>
+                    <span id="ui-axis-hint" class="text-[11px] text-slate-500">Paksi-X: Skala Logaritma ω (rad/s)</span>
+                </div>
+                <div class="relative w-full h-60 sm:h-64 bg-slate-50 rounded-xl border border-slate-200 overflow-hidden">
+                    <canvas id="phaseCanvas"></canvas>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Interactive Rules Reference Modal -->
+    <div id="rulesModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+        <div class="bg-white rounded-2xl border border-slate-200 max-w-5xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <!-- Modal Header -->
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <div>
+                    <h3 id="ui-modal-title" class="text-base sm:text-lg font-bold text-slate-900">Jadual Peraturan Lukisan Asimptot Bode (Interaktif)</h3>
+                    <p id="ui-modal-sub" class="text-xs text-slate-500">Laraskan gelangsar parameter untuk melihat bagaimana setiap jenis faktor dilukis</p>
+                </div>
+                <button onclick="closeRulesModal()" class="p-2 rounded-xl bg-white border border-slate-200 text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+
+            <!-- Modal Body: Interactive Cards for Each Term Type -->
+            <div class="p-4 sm:p-6 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-4" id="rules-cards-container">
+                <!-- Populated dynamically via JS -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // BILINGUAL DICTIONARY (BM & EN)
+        // ==========================================
+        const i18n = {
+            ms: {
+                title: "Tutor Interaktif Rajah Bode",
+                subtitle: "Panduan Langkah demi Langkah Analisis Sambutan Frekuensi",
+                btnRules: "Jadual Peraturan",
+                selectLabel: "1. Pilih Fungsi Pindah (Transfer Function)",
+                stepsHeader: "Prosedur 4 Langkah Bode",
+                stepBadge: (s) => `Langkah ${s} / 4`,
+                tabs: ["1. Piawai", "2. Pecahkan", "3. Individu", "4. Jumlahkan"],
+                prevBtn: "← Sebelum",
+                nextBtn: "Seterusnya →",
+                nextSysBtn: "Contoh Seterusnya →",
+                chkAsymp: "Garis Asimptot (Lurus)",
+                chkExact: "Lengkung Sebenar (Exact)",
+                chkParts: "Komponen Individu",
+                magTitle: "Plot Magnitud: 20 log₁₀|G(jω)| (dB)",
+                phaseTitle: "Plot Fasa: ∠G(jω) (Darjah)",
+                axisHint: "Paksi-X: Skala Logaritma ω (rad/s)",
+                phaseLabel: "Fasa",
+                modalTitle: "Jadual Peraturan Lukisan Asimptot Bode (Interaktif)",
+                modalSub: "Laraskan gelangsar parameter untuk melihat bagaimana setiap jenis faktor dilukis",
+                step1Title: "Langkah 1: Tulis Semula dalam Bentuk Piawai (Proper Form)",
+                step1Desc: "Jadikan pemalar terendah dalam pengangka (numerator) dan penyebut (denominator) bernilai 1 dengan memfaktorkan pemalar keluar.",
+                step2Title: "Langkah 2: Pecahkan kepada Faktor Komponen",
+                step2Desc: "Kenal pasti setiap elemen asas (pemalar K, kutub/sifar di asalan, kutub/sifar nyata, atau kutub kompleks) beserta frekuensi penjuru (corner frequency).",
+                step3Title: "Langkah 3: Lakarkan Plot Setiap Komponen Secara Berasingan",
+                step3Desc: "Gunakan peraturan asimptot garis lurus bagi setiap faktor. Perhatikan graf berwarna putus-putus pada kanvas di sebelah kanan.",
+                step4Title: "Langkah 4: Jumlahkan Semua Komponen untuk Plot Keseluruhan",
+                step4Desc: "Oleh sebab skala dB adalah logaritma, pendaraban magnitud menjadi penambahan graf. Jumlahkan kecerunan (dB/dekad) dan sudut fasa pada setiap selang frekuensi.",
+                quizHeader: "Semak Pemahaman Anda:",
+                quizHintBtn: "Tunjuk Petunjuk",
+                quizCorrect: "Tepat sekali! Jawapan anda betul.",
+                quizWrong: "Kurang tepat. Cuba semak semula nilai frekuensi penjuru atau kecerunan.",
+                totalAsymp: "Asimptot Keseluruhan",
+                exactCurve: "Lengkung Sebenar",
+                ruleMag: "Magnitud (dB)",
+                rulePhase: "Fasa (°)"
+            },
+            en: {
+                title: "Bode Plot Interactive Tutor",
+                subtitle: "Step-by-Step Frequency Response Construction Guide",
+                btnRules: "Rules Table",
+                selectLabel: "1. Select Transfer Function",
+                stepsHeader: "4-Step Bode Procedure",
+                stepBadge: (s) => `Step ${s} / 4`,
+                tabs: ["1. Proper Form", "2. Separate", "3. Individual", "4. Sum All"],
+                prevBtn: "← Previous",
+                nextBtn: "Next →",
+                nextSysBtn: "Next Example →",
+                chkAsymp: "Asymptotic Lines (Straight)",
+                chkExact: "Exact Curve",
+                chkParts: "Individual Terms",
+                magTitle: "Magnitude Plot: 20 log₁₀|G(jω)| (dB)",
+                phaseTitle: "Phase Plot: ∠G(jω) (Degrees)",
+                axisHint: "X-Axis: Logarithmic Frequency ω (rad/s)",
+                phaseLabel: "Phase",
+                modalTitle: "Bode Asymptotic Construction Rules (Interactive)",
+                modalSub: "Adjust the parameter sliders to observe how each factor type is sketched",
+                step1Title: "Step 1: Rewrite Transfer Function in Proper Form",
+                step1Desc: "Make the lowest-order constant term in both numerator and denominator equal to unity (1) by factoring out constants.",
+                step2Title: "Step 2: Separate into Constituent Parts",
+                step2Desc: "Identify each basic factor (constant K, poles/zeros at origin, real poles/zeros, or complex conjugate terms) and their corner frequencies.",
+                step3Title: "Step 3: Sketch Bode Diagram for Each Part",
+                step3Desc: "Apply straight-line asymptotic rules to each factor individually. Observe the colored dashed lines on the plots to the right.",
+                step4Title: "Step 4: Sum All Parts for the Overall Bode Plot",
+                step4Desc: "Because dB is logarithmic, multiplication becomes graphical addition. Sum up the slopes (dB/decade) and phase angles across each frequency interval.",
+                quizHeader: "Check Your Understanding:",
+                quizHintBtn: "Show Hint",
+                quizCorrect: "Spot on! Your answer is correct.",
+                quizWrong: "Not quite. Double-check the corner frequency or slope rule.",
+                totalAsymp: "Overall Asymptote",
+                exactCurve: "Exact Curve",
+                ruleMag: "Magnitude (dB)",
+                rulePhase: "Phase (°)"
+            }
+        };
+
+        // ==========================================
+        // TRANSFER FUNCTION DEFINITIONS
+        // ==========================================
+        const systems = {
+            sys1: {
+                rawLatex: "H(s) = 100 / (s + 30)",
+                properLatex: "H(s) = (100 / 30) · [ 1 / (s/30 + 1) ] = 3.33 · [ 1 / (s/30 + 1) ]",
+                wRange: [0.1, 1000],
+                magRange: [-30, 30],
+                phaseRange: [-110, 20],
+                parts: [
+                    {
+                        id: "K",
+                        color: "#0ea5e9",
+                        name: { ms: "Pemalar K = 3.33", en: "Constant K = 3.33" },
+                        formula: "K = 3.33",
+                        rule: {
+                            ms: "Magnitud malar pada 20 log₁₀(3.33) = +10.46 dB. Fasa = 0°.",
+                            en: "Constant magnitude at 20 log₁₀(3.33) = +10.46 dB. Phase = 0°."
+                        },
+                        asympMag: (w) => 20 * Math.log10(100 / 30),
+                        exactMag: (w) => 20 * Math.log10(100 / 30),
+                        asympPhase: (w) => 0,
+                        exactPhase: (w) => 0
+                    },
+                    {
+                        id: "p1",
+                        color: "#f97316",
+                        name: { ms: "Kutub Nyata di ω₀ = 30 rad/s", en: "Real Pole at ω₀ = 30 rad/s" },
+                        formula: "1 / (s/30 + 1)",
+                        rule: {
+                            ms: "Mag: 0 dB sehingga ω=30, kemudian turun -20 dB/dekad. Fasa: 0° hingga ω=3, turun ke -90° pada ω=300.",
+                            en: "Mag: 0 dB up to ω=30, then -20 dB/dec. Phase: 0° up to ω=3, drops to -90° at ω=300."
+                        },
+                        asympMag: (w) => w <= 30 ? 0 : -20 * Math.log10(w / 30),
+                        exactMag: (w) => -10 * Math.log10(1 + Math.pow(w / 30, 2)),
+                        asympPhase: (w) => w <= 3 ? 0 : (w >= 300 ? -90 : -45 * Math.log10(w / 3)),
+                        exactPhase: (w) => -Math.atan(w / 30) * (180 / Math.PI)
+                    }
+                ],
+                quiz: {
+                    question: {
+                        ms: "Berapakah nilai magnitud permulaan (frekuensi rendah) bagi sistem ini?",
+                        en: "What is the low-frequency starting magnitude of this system?"
+                    },
+                    options: ["0 dB", "+10.46 dB", "+30 dB", "-20 dB"],
+                    correctIdx: 1,
+                    hint: {
+                        ms: "Kira 20 × log₁₀(100 / 30) = 20 × log₁₀(3.33).",
+                        en: "Calculate 20 × log₁₀(100 / 30) = 20 × log₁₀(3.33)."
+                    }
+                }
+            },
+            sys2: {
+                rawLatex: "H(s) = 30(s + 10) / [ (s + 3)(s + 50) ]",
+                properLatex: "H(s) = 2 · (s/10 + 1) / [ (s/3 + 1)(s/50 + 1) ]",
+                wRange: [0.1, 1000],
+                magRange: [-30, 30],
+                phaseRange: [-110, 45],
+                parts: [
+                    {
+                        id: "K",
+                        color: "#0ea5e9",
+                        name: { ms: "Pemalar K = 2", en: "Constant K = 2" },
+                        formula: "K = (30 × 10) / (3 × 50) = 2",
+                        rule: {
+                            ms: "Magnitud malar pada 20 log₁₀(2) = +6.02 dB. Fasa = 0°.",
+                            en: "Constant magnitude at 20 log₁₀(2) = +6.02 dB. Phase = 0°."
+                        },
+                        asympMag: (w) => 20 * Math.log10(2),
+                        exactMag: (w) => 20 * Math.log10(2),
+                        asympPhase: (w) => 0,
+                        exactPhase: (w) => 0
+                    },
+                    {
+                        id: "p1",
+                        color: "#ef4444",
+                        name: { ms: "Kutub Nyata di ω₀ = 3 rad/s", en: "Real Pole at ω₀ = 3 rad/s" },
+                        formula: "1 / (s/3 + 1)",
+                        rule: {
+                            ms: "Mag: 0 dB hingga ω=3, turun -20 dB/dekad. Fasa: 0° ke -90° antara ω=0.3 hingga 30.",
+                            en: "Mag: 0 dB up to ω=3, slopes -20 dB/dec. Phase: 0° to -90° from ω=0.3 to 30."
+                        },
+                        asympMag: (w) => w <= 3 ? 0 : -20 * Math.log10(w / 3),
+                        exactMag: (w) => -10 * Math.log10(1 + Math.pow(w / 3, 2)),
+                        asympPhase: (w) => w <= 0.3 ? 0 : (w >= 30 ? -90 : -45 * Math.log10(w / 0.3)),
+                        exactPhase: (w) => -Math.atan(w / 3) * (180 / Math.PI)
+                    },
+                    {
+                        id: "z1",
+                        color: "#10b981",
+                        name: { ms: "Sifar Nyata di ω₀ = 10 rad/s", en: "Real Zero at ω₀ = 10 rad/s" },
+                        formula: "(s/10 + 1)",
+                        rule: {
+                            ms: "Mag: 0 dB hingga ω=10, naik +20 dB/dekad. Fasa: 0° ke +90° antara ω=1 hingga 100.",
+                            en: "Mag: 0 dB up to ω=10, slopes +20 dB/dec. Phase: 0° to +90° from ω=1 to 100."
+                        },
+                        asympMag: (w) => w <= 10 ? 0 : 20 * Math.log10(w / 10),
+                        exactMag: (w) => 10 * Math.log10(1 + Math.pow(w / 10, 2)),
+                        asympPhase: (w) => w <= 1 ? 0 : (w >= 100 ? 90 : 45 * Math.log10(w / 1)),
+                        exactPhase: (w) => Math.atan(w / 10) * (180 / Math.PI)
+                    },
+                    {
+                        id: "p2",
+                        color: "#8b5cf6",
+                        name: { ms: "Kutub Nyata di ω₀ = 50 rad/s", en: "Real Pole at ω₀ = 50 rad/s" },
+                        formula: "1 / (s/50 + 1)",
+                        rule: {
+                            ms: "Mag: 0 dB hingga ω=50, turun -20 dB/dekad. Fasa: 0° ke -90° antara ω=5 hingga 500.",
+                            en: "Mag: 0 dB up to ω=50, slopes -20 dB/dec. Phase: 0° to -90° from ω=5 to 500."
+                        },
+                        asympMag: (w) => w <= 50 ? 0 : -20 * Math.log10(w / 50),
+                        exactMag: (w) => -10 * Math.log10(1 + Math.pow(w / 50, 2)),
+                        asympPhase: (w) => w <= 5 ? 0 : (w >= 500 ? -90 : -45 * Math.log10(w / 5)),
+                        exactPhase: (w) => -Math.atan(w / 50) * (180 / Math.PI)
+                    }
+                ],
+                quiz: {
+                    question: {
+                        ms: "Apakah kecerunan bersih plot magnitud antara ω = 10 rad/s dan ω = 50 rad/s?",
+                        en: "What is the net magnitude slope between ω = 10 rad/s and ω = 50 rad/s?"
+                    },
+                    options: ["-20 dB/dekad", "0 dB/dekad (Mendatar)", "+20 dB/dekad", "-40 dB/dekad"],
+                    correctIdx: 1,
+                    hint: {
+                        ms: "Kutub di ω=3 memberi -20 dB/dec, manakala Sifar di ω=10 menambah +20 dB/dec (-20 + 20 = 0).",
+                        en: "The pole at ω=3 gives -20 dB/dec, and the zero at ω=10 adds +20 dB/dec (-20 + 20 = 0)."
+                    }
+                }
+            },
+            sys3: {
+                rawLatex: "G(s) = 400 / (s² + 4s + 100)",
+                properLatex: "G(s) = 4 / [ (s/10)² + 2(0.2)(s/10) + 1 ]",
+                wRange: [0.1, 100],
+                magRange: [-40, 35],
+                phaseRange: [-200, 20],
+                parts: [
+                    {
+                        id: "K",
+                        color: "#0ea5e9",
+                        name: { ms: "Pemalar K = 4", en: "Constant K = 4" },
+                        formula: "K = 400 / 100 = 4",
+                        rule: {
+                            ms: "Magnitud malar pada 20 log₁₀(4) = +12.04 dB. Fasa = 0°.",
+                            en: "Constant magnitude at 20 log₁₀(4) = +12.04 dB. Phase = 0°."
+                        },
+                        asympMag: (w) => 20 * Math.log10(4),
+                        exactMag: (w) => 20 * Math.log10(4),
+                        asympPhase: (w) => 0,
+                        exactPhase: (w) => 0
+                    },
+                    {
+                        id: "cp1",
+                        color: "#ec4899",
+                        name: { ms: "Kutub Kompleks (ωₙ = 10, ζ = 0.2)", en: "Complex Poles (ωₙ = 10, ζ = 0.2)" },
+                        formula: "1 / [ (s/10)² + 0.4(s/10) + 1 ]",
+                        rule: {
+                            ms: "Mag: 0 dB hingga ωₙ=10, kemudian turun -40 dB/dekad. Puncak resonans wujud sebab ζ < 0.707. Fasa: 0° ke -180°.",
+                            en: "Mag: 0 dB up to ωₙ=10, then -40 dB/dec. Resonant peak appears since ζ < 0.707. Phase: 0° to -180°."
+                        },
+                        asympMag: (w) => w <= 10 ? 0 : -40 * Math.log10(w / 10),
+                        exactMag: (w) => {
+                            const u = w / 10;
+                            const denom = Math.sqrt(Math.pow(1 - u * u, 2) + Math.pow(2 * 0.2 * u, 2));
+                            return -20 * Math.log10(denom);
+                        },
+                        asympPhase: (w) => w <= 1 ? 0 : (w >= 100 ? -180 : -90 * Math.log10(w / 1)),
+                        exactPhase: (w) => {
+                            const u = w / 10;
+                            return -Math.atan2(2 * 0.2 * u, 1 - u * u) * (180 / Math.PI);
+                        }
+                    }
+                ],
+                quiz: {
+                    question: {
+                        ms: "Berapakah kecerunan asimptot frekuensi tinggi bagi kutub kompleks tertib kedua?",
+                        en: "What is the high-frequency asymptotic slope for second-order complex conjugate poles?"
+                    },
+                    options: ["-20 dB/dekad", "-40 dB/dekad", "+40 dB/dekad", "-60 dB/dekad"],
+                    correctIdx: 1,
+                    hint: {
+                        ms: "Setiap kutub menyumbang -20 dB/dekad; sepasang kutub kompleks menyumbang 2 × (-20) = -40 dB/dekad.",
+                        en: "Each pole contributes -20 dB/dec; a complex conjugate pair contributes 2 × (-20) = -40 dB/dec."
+                    }
+                }
+            },
+            sys4: {
+                rawLatex: "G(s) = 20 / [ s(s + 2)(s + 10) ]",
+                properLatex: "G(s) = 1 / [ s · (s/2 + 1) · (s/10 + 1) ]",
+                wRange: [0.1, 100],
+                magRange: [-60, 30],
+                phaseRange: [-280, -70],
+                parts: [
+                    {
+                        id: "origin",
+                        color: "#0ea5e9",
+                        name: { ms: "Kutub di Asalan (1/s)", en: "Pole at Origin (1/s)" },
+                        formula: "1 / s  (K = 1)",
+                        rule: {
+                            ms: "Mag: Kecerunan -20 dB/dekad melalui 0 dB pada ω = 1. Fasa malar pada -90°.",
+                            en: "Mag: -20 dB/dec slope passing through 0 dB at ω = 1. Constant phase at -90°."
+                        },
+                        asympMag: (w) => -20 * Math.log10(w),
+                        exactMag: (w) => -20 * Math.log10(w),
+                        asympPhase: (w) => -90,
+                        exactPhase: (w) => -90
+                    },
+                    {
+                        id: "p1",
+                        color: "#f97316",
+                        name: { ms: "Kutub Nyata di ω₀ = 2 rad/s", en: "Real Pole at ω₀ = 2 rad/s" },
+                        formula: "1 / (s/2 + 1)",
+                        rule: {
+                            ms: "Mag: 0 dB hingga ω=2, turun -20 dB/dekad. Fasa: 0° ke -90° (ω=0.2 hingga 20).",
+                            en: "Mag: 0 dB up to ω=2, slopes -20 dB/dec. Phase: 0° to -90° (ω=0.2 to 20)."
+                        },
+                        asympMag: (w) => w <= 2 ? 0 : -20 * Math.log10(w / 2),
+                        exactMag: (w) => -10 * Math.log10(1 + Math.pow(w / 2, 2)),
+                        asympPhase: (w) => w <= 0.2 ? 0 : (w >= 20 ? -90 : -45 * Math.log10(w / 0.2)),
+                        exactPhase: (w) => -Math.atan(w / 2) * (180 / Math.PI)
+                    },
+                    {
+                        id: "p2",
+                        color: "#8b5cf6",
+                        name: { ms: "Kutub Nyata di ω₀ = 10 rad/s", en: "Real Pole at ω₀ = 10 rad/s" },
+                        formula: "1 / (s/10 + 1)",
+                        rule: {
+                            ms: "Mag: 0 dB hingga ω=10, turun -20 dB/dekad. Fasa: 0° ke -90° (ω=1 hingga 100).",
+                            en: "Mag: 0 dB up to ω=10, slopes -20 dB/dec. Phase: 0° to -90° (ω=1 to 100)."
+                        },
+                        asympMag: (w) => w <= 10 ? 0 : -20 * Math.log10(w / 10),
+                        exactMag: (w) => -10 * Math.log10(1 + Math.pow(w / 10, 2)),
+                        asympPhase: (w) => w <= 1 ? 0 : (w >= 100 ? -90 : -45 * Math.log10(w / 1)),
+                        exactPhase: (w) => -Math.atan(w / 10) * (180 / Math.PI)
+                    }
+                ],
+                quiz: {
+                    question: {
+                        ms: "Pada frekuensi tinggi (ω > 10 rad/s), ke arah sudut berapakah fasa keseluruhan menumpu?",
+                        en: "At high frequencies (ω > 10 rad/s), what angle does the overall phase converge toward?"
+                    },
+                    options: ["-90°", "-180°", "-270°", "0°"],
+                    correctIdx: 2,
+                    hint: {
+                        ms: "Terdapat 3 kutub kesemuanya (1 di asalan + 2 kutub nyata): 3 × (-90°) = -270°.",
+                        en: "There are 3 poles in total (1 at origin + 2 real poles): 3 × (-90°) = -270°."
+                    }
+                }
+            }
+        };
+
+        // ==========================================
+        // INTERACTIVE RULES MODAL DATA
+        // ==========================================
+        const ruleDefinitions = [
+            {
+                id: "const",
+                title: { ms: "1. Pemalar (Constant: K)", en: "1. Constant Term (K)" },
+                formula: "G(s) = K",
+                paramLabel: "K",
+                min: 0.2, max: 20, step: 0.2, defaultVal: 5,
+                desc: {
+                    ms: "Garis lurus mendatar pada 20 log₁₀(|K|) dB. Fasa ialah 0° jika K > 0.",
+                    en: "Horizontal line at 20 log₁₀(|K|) dB. Phase is 0° when K > 0."
+                },
+                wRange: [0.1, 100],
+                magRange: [-20, 35],
+                phaseRange: [-100, 100],
+                evalAsympMag: (w, val) => 20 * Math.log10(val),
+                evalExactMag: (w, val) => 20 * Math.log10(val),
+                evalAsympPhase: (w, val) => 0,
+                evalExactPhase: (w, val) => 0,
+                markers: () => []
+            },
+            {
+                id: "pole_origin",
+                title: { ms: "2. Kutub di Asalan (Pole at Origin)", en: "2. Pole at Origin: 1 / sⁿ" },
+                formula: "G(s) = 1 / sⁿ",
+                paramLabel: "n (Order)",
+                min: 1, max: 3, step: 1, defaultVal: 1,
+                desc: {
+                    ms: "Kecerunan malar -20n dB/dekad yang melintasi 0 dB pada ω = 1. Fasa malar pada -90n°.",
+                    en: "Constant slope of -20n dB/dec crossing 0 dB at ω = 1. Constant phase at -90n°."
+                },
+                wRange: [0.1, 10],
+                magRange: [-60, 60],
+                phaseRange: [-280, 20],
+                evalAsympMag: (w, n) => -20 * n * Math.log10(w),
+                evalExactMag: (w, n) => -20 * n * Math.log10(w),
+                evalAsympPhase: (w, n) => -90 * n,
+                evalExactPhase: (w, n) => -90 * n,
+                markers: () => [{ w: 1, label: "ω=1" }]
+            },
+            {
+                id: "zero_origin",
+                title: { ms: "3. Sifar di Asalan (Zero at Origin)", en: "3. Zero at Origin: sⁿ" },
+                formula: "G(s) = sⁿ",
+                paramLabel: "n (Order)",
+                min: 1, max: 3, step: 1, defaultVal: 1,
+                desc: {
+                    ms: "Kecerunan malar +20n dB/dekad yang melintasi 0 dB pada ω = 1. Fasa malar pada +90n°.",
+                    en: "Constant slope of +20n dB/dec crossing 0 dB at ω = 1. Constant phase at +90n°."
+                },
+                wRange: [0.1, 10],
+                magRange: [-60, 60],
+                phaseRange: [-20, 280],
+                evalAsympMag: (w, n) => 20 * n * Math.log10(w),
+                evalExactMag: (w, n) => 20 * n * Math.log10(w),
+                evalAsympPhase: (w, n) => 90 * n,
+                evalExactPhase: (w, n) => 90 * n,
+                markers: () => [{ w: 1, label: "ω=1" }]
+            },
+            {
+                id: "real_pole",
+                title: { ms: "4. Kutub Nyata (Real Pole)", en: "4. Real Pole: 1 / (s/ω₀ + 1)" },
+                formula: "G(s) = 1 / (s/ω₀ + 1)",
+                paramLabel: "ω₀ (rad/s)",
+                min: 1, max: 50, step: 1, defaultVal: 10,
+                desc: {
+                    ms: "Mag: 0 dB hingga ω₀, kemudian -20 dB/dec. Fasa: 0° hingga 0.1ω₀, turun ke -90° pada 10ω₀.",
+                    en: "Mag: 0 dB up to ω₀, then -20 dB/dec. Phase: 0° up to 0.1ω₀, drops to -90° at 10ω₀."
+                },
+                wRange: [0.1, 1000],
+                magRange: [-45, 15],
+                phaseRange: [-100, 15],
+                evalAsympMag: (w, w0) => w <= w0 ? 0 : -20 * Math.log10(w / w0),
+                evalExactMag: (w, w0) => -10 * Math.log10(1 + Math.pow(w / w0, 2)),
+                evalAsympPhase: (w, w0) => w <= 0.1 * w0 ? 0 : (w >= 10 * w0 ? -90 : -45 * Math.log10(w / (0.1 * w0))),
+                evalExactPhase: (w, w0) => -Math.atan(w / w0) * (180 / Math.PI),
+                markers: (w0) => [
+                    { w: 0.1 * w0, label: "0.1ω₀" },
+                    { w: w0, label: "ω₀" },
+                    { w: 10 * w0, label: "10ω₀" }
+                ]
+            },
+            {
+                id: "real_zero",
+                title: { ms: "5. Sifar Nyata (Real Zero)", en: "5. Real Zero: (s/ω₀ + 1)" },
+                formula: "G(s) = (s/ω₀ + 1)",
+                paramLabel: "ω₀ (rad/s)",
+                min: 1, max: 50, step: 1, defaultVal: 10,
+                desc: {
+                    ms: "Imej cermin bagi Kutub Nyata: Mag naik +20 dB/dec selepas ω₀. Fasa naik 0° ke +90° (0.1ω₀ ke 10ω₀).",
+                    en: "Mirror image of Real Pole: Mag rises +20 dB/dec after ω₀. Phase rises 0° to +90° (0.1ω₀ to 10ω₀)."
+                },
+                wRange: [0.1, 1000],
+                magRange: [-15, 45],
+                phaseRange: [-15, 100],
+                evalAsympMag: (w, w0) => w <= w0 ? 0 : 20 * Math.log10(w / w0),
+                evalExactMag: (w, w0) => 10 * Math.log10(1 + Math.pow(w / w0, 2)),
+                evalAsympPhase: (w, w0) => w <= 0.1 * w0 ? 0 : (w >= 10 * w0 ? 90 : 45 * Math.log10(w / (0.1 * w0))),
+                evalExactPhase: (w, w0) => Math.atan(w / w0) * (180 / Math.PI),
+                markers: (w0) => [
+                    { w: 0.1 * w0, label: "0.1ω₀" },
+                    { w: w0, label: "ω₀" },
+                    { w: 10 * w0, label: "10ω₀" }
+                ]
+            },
+            {
+                id: "complex_pole",
+                title: { ms: "6. Kutub Kompleks (Underdamped Poles)", en: "6. Complex Conjugate Poles" },
+                formula: "1 / [ (s/ωₙ)² + 2ζ(s/ωₙ) + 1 ]",
+                paramLabel: "ζ (Damping)",
+                min: 0.05, max: 0.9, step: 0.05, defaultVal: 0.2,
+                desc: {
+                    ms: "ωₙ = 10 rad/s. Kecerunan -40 dB/dec selepas ωₙ. Puncak resonans meningkat apabila ζ semakin kecil.",
+                    en: "ωₙ = 10 rad/s. Slope -40 dB/dec after ωₙ. Resonant peak grows sharper as ζ decreases."
+                },
+                wRange: [0.5, 200],
+                magRange: [-55, 30],
+                phaseRange: [-195, 15],
+                evalAsympMag: (w, z) => w <= 10 ? 0 : -40 * Math.log10(w / 10),
+                evalExactMag: (w, z) => {
+                    const u = w / 10;
+                    return -20 * Math.log10(Math.sqrt(Math.pow(1 - u * u, 2) + Math.pow(2 * z * u, 2)));
+                },
+                evalAsympPhase: (w, z) => w <= 1 ? 0 : (w >= 100 ? -180 : -90 * Math.log10(w / 1)),
+                evalExactPhase: (w, z) => -Math.atan2(2 * z * (w / 10), 1 - Math.pow(w / 10, 2)) * (180 / Math.PI),
+                markers: () => [
+                    { w: 1, label: "0.1ωₙ" },
+                    { w: 10, label: "ωₙ" },
+                    { w: 100, label: "10ωₙ" }
+                ]
+            }
+        ];
+
+        // ==========================================
+        // APPLICATION STATE
+        // ==========================================
+        let currentLang = 'ms';
+        let currentSysKey = 'sys1';
+        let currentStep = 1;
+        let hoverFreq = null;
+        let quizSelected = null;
+        let showHint = false;
+        const ruleValues = {};
+        ruleDefinitions.forEach(r => ruleValues[r.id] = r.defaultVal);
+
+        // ==========================================
+        // LANGUAGE & STEP NAVIGATION
+        // ==========================================
+        function setLanguage(lang) {
+            currentLang = lang;
+            const t = i18n[lang];
+
+            document.getElementById('lang-ms').className = lang === 'ms'
+                ? 'px-2.5 py-1 rounded-lg text-xs font-bold transition bg-white text-indigo-600 shadow-sm'
+                : 'px-2.5 py-1 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900';
+            document.getElementById('lang-en').className = lang === 'en'
+                ? 'px-2.5 py-1 rounded-lg text-xs font-bold transition bg-white text-indigo-600 shadow-sm'
+                : 'px-2.5 py-1 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900';
+
+            document.getElementById('ui-title').textContent = t.title;
+            document.getElementById('ui-subtitle').textContent = t.subtitle;
+            document.getElementById('ui-btn-rules').textContent = t.btnRules;
+            document.getElementById('ui-select-label').textContent = t.selectLabel;
+            document.getElementById('ui-steps-header').textContent = t.stepsHeader;
+            document.getElementById('btn-prev-step').textContent = t.prevBtn;
+            document.getElementById('btn-next-step').textContent = (currentStep === 4) ? t.nextSysBtn : t.nextBtn;
+            document.getElementById('ui-chk-asymp').textContent = t.chkAsymp;
+            document.getElementById('ui-chk-exact').textContent = t.chkExact;
+            document.getElementById('ui-chk-parts').textContent = t.chkParts;
+            document.getElementById('ui-mag-title').textContent = t.magTitle;
+            document.getElementById('ui-phase-title').textContent = t.phaseTitle;
+            document.getElementById('ui-axis-hint').textContent = t.axisHint;
+            document.getElementById('ui-modal-title').textContent = t.modalTitle;
+            document.getElementById('ui-modal-sub').textContent = t.modalSub;
+
+            t.tabs.forEach((label, idx) => {
+                document.getElementById(`step-tab-${idx + 1}`).textContent = label;
+            });
+
+            renderStepUI();
+            drawAllPlots();
+            if (!document.getElementById('rulesModal').classList.contains('hidden')) {
+                renderRulesModalCards();
+            }
+        }
+
+        function selectSystem(key) {
+            currentSysKey = key;
+            quizSelected = null;
+            showHint = false;
+
+            ['sys1', 'sys2', 'sys3', 'sys4'].forEach(k => {
+                const btn = document.getElementById(`btn-${k}`);
+                if (k === key) {
+                    btn.className = 'p-2.5 rounded-xl border text-left transition border-indigo-600 bg-indigo-50/70 text-indigo-900 shadow-sm';
+                } else {
+                    btn.className = 'p-2.5 rounded-xl border border-slate-200 hover:border-indigo-300 text-left transition bg-white';
+                }
+            });
+
+            renderStepUI();
+            drawAllPlots();
+        }
+
+        function goToStep(step) {
+            currentStep = step;
+            renderStepUI();
+            drawAllPlots();
+        }
+
+        function nextStep() {
+            if (currentStep < 4) {
+                goToStep(currentStep + 1);
+            } else {
+                const keys = Object.keys(systems);
+                const nextIdx = (keys.indexOf(currentSysKey) + 1) % keys.length;
+                currentStep = 1;
+                selectSystem(keys[nextIdx]);
+            }
+        }
+
+        function prevStep() {
+            if (currentStep > 1) goToStep(currentStep - 1);
+        }
+
+        // ==========================================
+        // UI STEP RENDERER
+        // ==========================================
+        function renderStepUI() {
+            const t = i18n[currentLang];
+            const sys = systems[currentSysKey];
+
+            document.getElementById('step-badge').textContent = t.stepBadge(currentStep);
+            document.getElementById('btn-prev-step').disabled = (currentStep === 1);
+            
+            const nextBtn = document.getElementById('btn-next-step');
+            nextBtn.disabled = false;
+            nextBtn.textContent = (currentStep === 4) ? t.nextSysBtn : t.nextBtn;
+            nextBtn.className = (currentStep === 4)
+                ? 'px-4 py-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 text-xs sm:text-sm font-semibold transition shadow-sm'
+                : 'px-4 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 text-xs sm:text-sm font-semibold transition shadow-sm';
+
+            for (let i = 1; i <= 4; i++) {
+                const tab = document.getElementById(`step-tab-${i}`);
+                if (i === currentStep) {
+                    tab.className = 'py-2 px-1 rounded-xl text-xs font-bold text-center transition bg-indigo-600 text-white shadow-sm';
+                } else if (i < currentStep) {
+                    tab.className = 'py-2 px-1 rounded-xl text-xs font-bold text-center transition bg-indigo-50 text-indigo-700 border border-indigo-200';
+                } else {
+                    tab.className = 'py-2 px-1 rounded-xl text-xs font-bold text-center transition bg-slate-100 text-slate-600 hover:bg-slate-200';
+                }
+            }
+
+            const container = document.getElementById('step-content-area');
+            let html = '';
+
+            if (currentStep === 1) {
+                html = `
+                    <div class="space-y-4">
+                        <div class="p-3.5 rounded-xl bg-indigo-50/60 border border-indigo-100">
+                            <h3 class="text-sm font-bold text-indigo-950">${t.step1Title}</h3>
+                            <p class="text-xs text-slate-600 mt-1 leading-relaxed">${t.step1Desc}</p>
+                        </div>
+                        <div class="space-y-2">
+                            <div class="text-xs font-semibold text-slate-500">Asal / Original:</div>
+                            <div class="p-3 rounded-xl bg-slate-100 math-font text-sm font-semibold text-slate-800 border border-slate-200">
+                                ${sys.rawLatex}
+                            </div>
+                            <div class="flex justify-center text-indigo-500 font-bold text-sm">↓</div>
+                            <div class="text-xs font-semibold text-emerald-700">Bentuk Piawai / Proper Form:</div>
+                            <div class="p-3.5 rounded-xl bg-emerald-50 math-font text-sm font-bold text-emerald-950 border border-emerald-200 shadow-sm">
+                                ${sys.properLatex}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else if (currentStep === 2) {
+                const cards = sys.parts.map((p, idx) => `
+                    <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 flex items-start gap-3">
+                        <span class="w-3.5 h-3.5 rounded-full mt-1 shrink-0" style="background-color: ${p.color}"></span>
+                        <div class="flex-1 min-w-0">
+                            <div class="text-xs font-bold text-slate-800">${idx + 1}. ${p.name[currentLang]}</div>
+                            <div class="math-font text-xs text-indigo-700 font-semibold mt-0.5">${p.formula}</div>
+                        </div>
+                    </div>
+                `).join('');
+
+                html = `
+                    <div class="space-y-3">
+                        <div class="p-3.5 rounded-xl bg-indigo-50/60 border border-indigo-100">
+                            <h3 class="text-sm font-bold text-indigo-950">${t.step2Title}</h3>
+                            <p class="text-xs text-slate-600 mt-1 leading-relaxed">${t.step2Desc}</p>
+                        </div>
+                        <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                            ${cards}
+                        </div>
+                    </div>
+                `;
+            } else if (currentStep === 3) {
+                const rulesList = sys.parts.map((p) => `
+                    <div class="p-3 rounded-xl border border-slate-200 bg-white shadow-xs">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${p.color}"></span>
+                            <span class="text-xs font-bold text-slate-900">${p.name[currentLang]}</span>
+                        </div>
+                        <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">${p.rule[currentLang]}</p>
+                    </div>
+                `).join('');
+
+                html = `
+                    <div class="space-y-3">
+                        <div class="p-3.5 rounded-xl bg-indigo-50/60 border border-indigo-100">
+                            <h3 class="text-sm font-bold text-indigo-950">${t.step3Title}</h3>
+                            <p class="text-xs text-slate-600 mt-1 leading-relaxed">${t.step3Desc}</p>
+                        </div>
+                        <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                            ${rulesList}
+                        </div>
+                    </div>
+                `;
+            } else if (currentStep === 4) {
+                const q = sys.quiz;
+                const optsHtml = q.options.map((opt, idx) => {
+                    let cls = "p-2.5 rounded-xl border text-xs font-semibold text-left transition ";
+                    if (quizSelected === null) {
+                        cls += "border-slate-200 hover:border-indigo-400 bg-white text-slate-700";
+                    } else if (idx === q.correctIdx) {
+                        cls += "border-emerald-500 bg-emerald-50 text-emerald-900";
+                    } else if (idx === quizSelected) {
+                        cls += "border-rose-500 bg-rose-50 text-rose-900";
+                    } else {
+                        cls += "border-slate-200 bg-slate-50 text-slate-400";
+                    }
+                    return `<button onclick="answerQuiz(${idx})" class="${cls}">${opt}</button>`;
+                }).join('');
+
+                let feedbackHtml = '';
+                if (quizSelected !== null) {
+                    const isRight = quizSelected === q.correctIdx;
+                    feedbackHtml = `
+                        <div class="p-2.5 rounded-xl text-xs font-semibold ${isRight ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                            ${isRight ? t.quizCorrect : t.quizWrong}
+                        </div>
+                    `;
+                }
+
+                html = `
+                    <div class="space-y-3">
+                        <div class="p-3.5 rounded-xl bg-indigo-50/60 border border-indigo-100">
+                            <h3 class="text-sm font-bold text-indigo-950">${t.step4Title}</h3>
+                            <p class="text-xs text-slate-600 mt-1 leading-relaxed">${t.step4Desc}</p>
+                        </div>
+
+                        <div class="p-3.5 rounded-xl border border-amber-200 bg-amber-50/50 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-amber-900">${t.quizHeader}</span>
+                                <button onclick="toggleHint()" class="text-[11px] font-bold text-indigo-600 hover:underline">${t.quizHintBtn}</button>
+                            </div>
+                            <p class="text-xs font-medium text-slate-800">${q.question[currentLang]}</p>
+                            <div class="grid grid-cols-2 gap-2">
+                                ${optsHtml}
+                            </div>
+                            ${showHint ? `<div class="text-[11px] text-slate-600 bg-white p-2 rounded-lg border border-amber-200">💡 ${q.hint[currentLang]}</div>` : ''}
+                            ${feedbackHtml}
+                        </div>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = html;
+            updateLegend();
+        }
+
+        function answerQuiz(idx) {
+            quizSelected = idx;
+            renderStepUI();
+        }
+
+        function toggleHint() {
+            showHint = !showHint;
+            renderStepUI();
+        }
+
+        function updateLegend() {
+            const t = i18n[currentLang];
+            const legend = document.getElementById('legend-container');
+            legend.innerHTML = `
+                <span class="inline-flex items-center gap-1 font-semibold text-slate-700">
+                    <span class="w-3 h-1 bg-slate-900 inline-block rounded"></span> ${t.totalAsymp}
+                </span>
+                <span class="inline-flex items-center gap-1 font-semibold text-indigo-600">
+                    <span class="w-3 h-0.5 bg-indigo-600 inline-block"></span> ${t.exactCurve}
+                </span>
+            `;
+        }
+
+        // ==========================================
+        // SEMI-LOG BODE CANVAS PLOTTING ENGINE
+        // ==========================================
+        function drawAllPlots() {
+            drawBodeCanvas('magCanvas', true);
+            drawBodeCanvas('phaseCanvas', false);
+            updateHoverReadout();
+        }
+
+        function drawBodeCanvas(canvasId, isMag) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            const rect = canvas.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+
+            const W = rect.width;
+            const H = rect.height;
+            const padLeft = 52;
+            const padRight = 20;
+            const padTop = 18;
+            const padBottom = 26;
+            const plotW = W - padLeft - padRight;
+            const plotH = H - padTop - padBottom;
+
+            ctx.clearRect(0, 0, W, H);
+            if (plotW <= 0 || plotH <= 0) return;
+
+            const sys = systems[currentSysKey];
+            const logMin = Math.log10(sys.wRange[0]);
+            const logMax = Math.log10(sys.wRange[1]);
+            const yMin = isMag ? sys.magRange[0] : sys.phaseRange[0];
+            const yMax = isMag ? sys.magRange[1] : sys.phaseRange[1];
+
+            const wToX = (w) => padLeft + ((Math.log10(w) - logMin) / (logMax - logMin)) * plotW;
+            const yToPx = (val) => padTop + plotH - ((val - yMin) / (yMax - yMin)) * plotH;
+
+            // 1. Draw Semi-Log Vertical Grid Lines
+            ctx.lineWidth = 1;
+            ctx.font = '10px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+
+            const startDec = Math.floor(logMin);
+            const endDec = Math.ceil(logMax);
+            for (let dec = startDec; dec <= endDec; dec++) {
+                for (let m = 1; m <= 9; m++) {
+                    const w = m * Math.pow(10, dec);
+                    if (w < sys.wRange[0] || w > sys.wRange[1]) continue;
+                    const x = wToX(w);
+                    ctx.beginPath();
+                    ctx.strokeStyle = (m === 1) ? '#cbd5e1' : '#e2e8f0';
+                    ctx.moveTo(x, padTop);
+                    ctx.lineTo(x, padTop + plotH);
+                    ctx.stroke();
+
+                    if (m === 1) {
+                        ctx.fillStyle = '#475569';
+                        ctx.fillText(w >= 1 ? w.toString() : w.toFixed(1), x, padTop + plotH + 16);
+                    }
+                }
+            }
+
+            // 2. Draw Horizontal Grid Lines
+            const yStep = isMag ? 20 : 45;
+            ctx.textAlign = 'right';
+            for (let yVal = Math.ceil(yMin / yStep) * yStep; yVal <= yMax; yVal += yStep) {
+                const y = yToPx(yVal);
+                ctx.beginPath();
+                ctx.strokeStyle = (yVal === 0) ? '#94a3b8' : '#e2e8f0';
+                ctx.lineWidth = (yVal === 0) ? 1.5 : 1;
+                ctx.moveTo(padLeft, y);
+                ctx.lineTo(padLeft + plotW, y);
+                ctx.stroke();
+
+                ctx.fillStyle = '#475569';
+                ctx.fillText(isMag ? `${yVal}` : `${yVal}°`, padLeft - 8, y + 3);
+            }
+
+            const showParts = document.getElementById('toggle-parts').checked && currentStep >= 3;
+            const showAsymp = document.getElementById('toggle-asymp').checked && currentStep >= 3;
+            const showExact = document.getElementById('toggle-exact').checked && currentStep === 4;
+
+            const numSamples = 250;
+
+            // 3. Draw Individual Constituent Parts (Step 3 & 4)
+            if (showParts) {
+                sys.parts.forEach(part => {
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.strokeStyle = part.color;
+                    ctx.lineWidth = 1.75;
+                    ctx.setLineDash([5, 4]);
+
+                    for (let i = 0; i <= numSamples; i++) {
+                        const logW = logMin + (i / numSamples) * (logMax - logMin);
+                        const w = Math.pow(10, logW);
+                        const val = isMag ? part.asympMag(w) : part.asympPhase(w);
+                        const x = wToX(w);
+                        const y = Math.max(padTop, Math.min(padTop + plotH, yToPx(val)));
+                        if (i === 0) ctx.moveTo(x, y);
+                        else ctx.lineTo(x, y);
+                    }
+                    ctx.stroke();
+                    ctx.restore();
+                });
+            }
+
+            // 4. Draw Overall Asymptotic Line (Step 4, or faint preview in Step 3)
+            if (showAsymp && currentStep === 4) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 2.75;
+
+                for (let i = 0; i <= numSamples; i++) {
+                    const logW = logMin + (i / numSamples) * (logMax - logMin);
+                    const w = Math.pow(10, logW);
+                    const totalAsymp = sys.parts.reduce((acc, p) => acc + (isMag ? p.asympMag(w) : p.asympPhase(w)), 0);
+                    const x = wToX(w);
+                    const y = Math.max(padTop, Math.min(padTop + plotH, yToPx(totalAsymp)));
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 5. Draw Exact Curve (Step 4)
+            if (showExact) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.strokeStyle = '#4f46e5';
+                ctx.lineWidth = 2.25;
+
+                for (let i = 0; i <= numSamples; i++) {
+                    const logW = logMin + (i / numSamples) * (logMax - logMin);
+                    const w = Math.pow(10, logW);
+                    const totalExact = sys.parts.reduce((acc, p) => acc + (isMag ? p.exactMag(w) : p.exactPhase(w)), 0);
+                    const x = wToX(w);
+                    const y = Math.max(padTop, Math.min(padTop + plotH, yToPx(totalExact)));
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 6. Draw Interactive Crosshair on Hover
+            if (hoverFreq !== null && hoverFreq >= sys.wRange[0] && hoverFreq <= sys.wRange[1]) {
+                const hx = wToX(hoverFreq);
+                const exactVal = sys.parts.reduce((acc, p) => acc + (isMag ? p.exactMag(hoverFreq) : p.exactPhase(hoverFreq)), 0);
+                const hy = Math.max(padTop, Math.min(padTop + plotH, yToPx(exactVal)));
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.strokeStyle = '#64748b';
+                ctx.lineWidth = 1;
+                ctx.setLineDash([3, 3]);
+                ctx.moveTo(hx, padTop);
+                ctx.lineTo(hx, padTop + plotH);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.fillStyle = isMag ? '#10b981' : '#f59e0b';
+                ctx.arc(hx, hy, 4.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1.5;
+                ctx.setLineDash([]);
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        function updateHoverReadout() {
+            const t = i18n[currentLang];
+            const sys = systems[currentSysKey];
+            if (hoverFreq === null) {
+                document.getElementById('readout-w').textContent = 'ω: -- rad/s';
+                document.getElementById('readout-mag').textContent = 'Mag: -- dB';
+                document.getElementById('readout-phase').textContent = `${t.phaseLabel}: --°`;
+                return;
+            }
+            const mag = sys.parts.reduce((acc, p) => acc + p.exactMag(hoverFreq), 0);
+            const phase = sys.parts.reduce((acc, p) => acc + p.exactPhase(hoverFreq), 0);
+
+            document.getElementById('readout-w').textContent = `ω: ${hoverFreq.toFixed(2)} rad/s`;
+            document.getElementById('readout-mag').textContent = `Mag: ${mag.toFixed(1)} dB`;
+            document.getElementById('readout-phase').textContent = `${t.phaseLabel}: ${phase.toFixed(1)}°`;
+        }
+
+        // ==========================================
+        // INTERACTIVE RULES MODAL ENGINE
+        // ==========================================
+        function openRulesModal() {
+            document.getElementById('rulesModal').classList.remove('hidden');
+            renderRulesModalCards();
+        }
+
+        function closeRulesModal() {
+            document.getElementById('rulesModal').classList.add('hidden');
+        }
+
+        function renderRulesModalCards() {
+            const t = i18n[currentLang];
+            const container = document.getElementById('rules-cards-container');
+            container.innerHTML = ruleDefinitions.map(rule => {
+                const val = ruleValues[rule.id];
+                return `
+                    <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 flex flex-col gap-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <h4 class="text-sm font-bold text-slate-900">${rule.title[currentLang]}</h4>
+                                <div class="math-font text-xs text-indigo-700 font-semibold">${rule.formula}</div>
+                            </div>
+                            <span id="rule-val-${rule.id}" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 math-font text-xs font-bold text-slate-800">
+                                ${rule.paramLabel} = ${val}
+                            </span>
+                        </div>
+
+                        <p class="text-xs text-slate-600 leading-relaxed">${rule.desc[currentLang]}</p>
+
+                        <!-- Interactive Parameter Slider -->
+                        <div class="flex items-center gap-3 bg-white p-2.5 rounded-xl border border-slate-200">
+                            <span class="text-xs font-bold text-slate-500 shrink-0">${rule.paramLabel}:</span>
+                            <input type="range" min="${rule.min}" max="${rule.max}" step="${rule.step}" value="${val}"
+                                oninput="onRuleSliderChange('${rule.id}', this.value)"
+                                class="w-full accent-indigo-600 cursor-pointer">
+                        </div>
+
+                        <!-- Dual Mini Plots (Magnitude & Phase) -->
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div class="bg-white rounded-xl border border-slate-200 p-2">
+                                <div class="text-[10px] font-bold text-slate-500 mb-1">${t.ruleMag}</div>
+                                <div class="h-32 w-full">
+                                    <canvas id="mini-mag-${rule.id}"></canvas>
+                                </div>
+                            </div>
+                            <div class="bg-white rounded-xl border border-slate-200 p-2">
+                                <div class="text-[10px] font-bold text-slate-500 mb-1">${t.rulePhase}</div>
+                                <div class="h-32 w-full">
+                                    <canvas id="mini-phase-${rule.id}"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            requestAnimationFrame(() => drawAllRuleMiniPlots());
+        }
+
+        function onRuleSliderChange(id, rawVal) {
+            const val = parseFloat(rawVal);
+            ruleValues[id] = val;
+            const rule = ruleDefinitions.find(r => r.id === id);
+            const badge = document.getElementById(`rule-val-${id}`);
+            if (badge && rule) {
+                badge.textContent = `${rule.paramLabel} = ${val}`;
+            }
+            drawSingleRuleMiniPlot(rule, true);
+            drawSingleRuleMiniPlot(rule, false);
+        }
+
+        function drawAllRuleMiniPlots() {
+            ruleDefinitions.forEach(rule => {
+                drawSingleRuleMiniPlot(rule, true);
+                drawSingleRuleMiniPlot(rule, false);
+            });
+        }
+
+        function drawSingleRuleMiniPlot(rule, isMag) {
+            const canvas = document.getElementById(`mini-${isMag ? 'mag' : 'phase'}-${rule.id}`);
+            if (!canvas) return;
+            const rect = canvas.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+
+            const W = rect.width;
+            const H = rect.height;
+            const padL = 32;
+            const padR = 10;
+            const padT = 10;
+            const padB = 18;
+            const pW = W - padL - padR;
+            const pH = H - padT - padB;
+            if (pW <= 0 || pH <= 0) return;
+
+            ctx.clearRect(0, 0, W, H);
+
+            const val = ruleValues[rule.id];
+            const logMin = Math.log10(rule.wRange[0]);
+            const logMax = Math.log10(rule.wRange[1]);
+            const yMin = isMag ? rule.magRange[0] : rule.phaseRange[0];
+            const yMax = isMag ? rule.magRange[1] : rule.phaseRange[1];
+
+            const wToX = (w) => padL + ((Math.log10(w) - logMin) / (logMax - logMin)) * pW;
+            const yToPx = (v) => padT + pH - ((v - yMin) / (yMax - yMin)) * pH;
+
+            // Zero reference line
+            if (yMin <= 0 && yMax >= 0) {
+                const y0 = yToPx(0);
+                ctx.beginPath();
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 1;
+                ctx.moveTo(padL, y0);
+                ctx.lineTo(padL + pW, y0);
+                ctx.stroke();
+
+                ctx.fillStyle = '#64748b';
+                ctx.font = '9px "JetBrains Mono", monospace';
+                ctx.textAlign = 'right';
+                ctx.fillText(isMag ? '0' : '0°', padL - 4, y0 + 3);
+            }
+
+            // Corner frequency vertical markers
+            const markers = rule.markers(val);
+            markers.forEach(m => {
+                if (m.w < rule.wRange[0] || m.w > rule.wRange[1]) return;
+                const mx = wToX(m.w);
+                ctx.beginPath();
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.setLineDash([2, 2]);
+                ctx.moveTo(mx, padT);
+                ctx.lineTo(mx, padT + pH);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                ctx.fillStyle = '#475569';
+                ctx.font = '8px "JetBrains Mono", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText(m.label, mx, padT + pH + 12);
+            });
+
+            // Exact curve (subtle indigo)
+            ctx.beginPath();
+            ctx.strokeStyle = '#a5b4fc';
+            ctx.lineWidth = 1.5;
+            for (let i = 0; i <= 100; i++) {
+                const w = Math.pow(10, logMin + (i / 100) * (logMax - logMin));
+                const v = isMag ? rule.evalExactMag(w, val) : rule.evalExactPhase(w, val);
+                const x = wToX(w);
+                const y = Math.max(padT, Math.min(padT + pH, yToPx(v)));
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+
+            // Asymptotic straight line (bold orange/red)
+            ctx.beginPath();
+            ctx.strokeStyle = '#ea580c';
+            ctx.lineWidth = 2;
+            for (let i = 0; i <= 100; i++) {
+                const w = Math.pow(10, logMin + (i / 100) * (logMax - logMin));
+                const v = isMag ? rule.evalAsympMag(w, val) : rule.evalAsympPhase(w, val);
+                const x = wToX(w);
+                const y = Math.max(padT, Math.min(padT + pH, yToPx(v)));
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+        }
+
+        // ==========================================
+        // INTERACTIVE HOVER & TOUCH HANDLER
+        // ==========================================
+        function attachHover(canvasId) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+
+            const updateHoverFromClientX = (clientX) => {
+                const rect = canvas.getBoundingClientRect();
+                const padLeft = 52;
+                const padRight = 20;
+                const plotW = rect.width - padLeft - padRight;
+                if (plotW <= 0) return;
+
+                const relX = clientX - rect.left - padLeft;
+                if (relX < 0 || relX > plotW) {
+                    if (hoverFreq !== null) {
+                        hoverFreq = null;
+                        drawAllPlots();
+                    }
+                    return;
+                }
+
+                const sys = systems[currentSysKey];
+                if (!sys) return;
+                const logMin = Math.log10(sys.wRange[0]);
+                const logMax = Math.log10(sys.wRange[1]);
+                const logW = logMin + (relX / plotW) * (logMax - logMin);
+                hoverFreq = Math.pow(10, logW);
+                drawAllPlots();
+            };
+
+            canvas.addEventListener('mousemove', (e) => {
+                updateHoverFromClientX(e.clientX);
+            });
+
+            canvas.addEventListener('mouseleave', () => {
+                hoverFreq = null;
+                drawAllPlots();
+            });
+
+            canvas.addEventListener('touchstart', (e) => {
+                if (e.touches && e.touches.length > 0) {
+                    updateHoverFromClientX(e.touches[0].clientX);
+                }
+            }, { passive: true });
+
+            canvas.addEventListener('touchmove', (e) => {
+                if (e.touches && e.touches.length > 0) {
+                    updateHoverFromClientX(e.touches[0].clientX);
+                }
+            }, { passive: true });
+
+            canvas.addEventListener('touchend', () => {
+                hoverFreq = null;
+                drawAllPlots();
+            });
+        }
+
+        window.addEventListener('resize', () => {
+            drawAllPlots();
+            if (!document.getElementById('rulesModal').classList.contains('hidden')) {
+                drawAllRuleMiniPlots();
+            }
+        });
+
+        window.onload = function() {
+            attachHover('magCanvas');
+            attachHover('phaseCanvas');
+            setLanguage('ms');
+        };
+    </script>
+</body>
+</html>
