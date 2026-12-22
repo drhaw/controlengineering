@@ -1,0 +1,2489 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tutor Interaktif Plot Nyquist & Analisis Kestabilan (BM / EN)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- KaTeX for crisp math rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            font-size: 16px;
+            line-height: 1.65;
+        }
+        .math-box {
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+        /* Custom scrollbar for smooth UX */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Highlight animation for table rows */
+        .row-active {
+            background-color: #fef3c7 !important;
+            outline: 2px solid #f59e0b;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-cyan-500 flex items-center justify-center font-bold text-lg shadow-inner">
+                    Nyq
+                </div>
+                <div>
+                    <h1 id="appTitle" class="font-bold text-lg sm:text-xl leading-tight">Tutor Interaktif Plot Nyquist</h1>
+                    <p id="appSubtitle" class="text-sm text-slate-300">Sistem Kawalan & Analisis Kestabilan • <span class="text-amber-300 font-semibold">Ts. Dr. Hanani</span></p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Example Selector -->
+                <select id="exampleSelect" onchange="changeExample(this.value)" class="bg-slate-800 border border-slate-700 text-white text-xs sm:text-sm rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="ex0a">Asas 1: Zero at Origin — H(s) = s</option>
+                    <option value="ex0b">Asas 2: Pole at Origin — H(s) = 1 / s</option>
+                    <option value="ex0c">Asas 3: Real Zero — H(s) = s + 10</option>
+                    <option value="ex0d">Asas 4: Real Pole — H(s) = 1 / (s + 1)</option>
+                    <option value="ex1">Contoh 1: H(s) = 100 / (s + 30)</option>
+                    <option value="ex2">Contoh 2: H(s) = 2000 / [s(s + 10)(s + 50)] (Stabil)</option>
+                    <option value="ex3">Contoh 3: H(s) = 50000 / [s(s + 10)(s + 20)] (Tidak Stabil)</option>
+                </select>
+
+                <!-- Bilingual Toggle Button -->
+                <button onclick="toggleLanguage()" class="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-semibold text-xs sm:text-sm px-3.5 py-2 rounded-xl shadow transition">
+                    <span>🌐</span>
+                    <span id="langBtnText">EN</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-5 flex flex-col gap-5">
+
+        <!-- Problem Statement Banner -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div>
+                <span id="problemTag" class="inline-block text-sm font-bold uppercase tracking-wider text-cyan-700 bg-cyan-50 px-3 py-1 rounded-lg mb-1.5">
+                    Fungsi Pindah (Transfer Function)
+                </span>
+                <p id="problemPrompt" class="text-base text-slate-700 font-medium">
+                    Lukis Plot Nyquist dan kaji kestabilan bagi sistem berikut:
+                </p>
+            </div>
+            <div id="tfDisplay" class="math-box bg-slate-50 border border-slate-200 rounded-xl px-6 py-3.5 text-xl sm:text-2xl font-semibold text-slate-800 self-stretch md:self-auto flex items-center justify-center">
+                $$H(s) = \frac{100}{s + 30}$$
+            </div>
+        </section>
+
+        <!-- Main Mode Tabs: Plot Bode vs Plot Nyquist -->
+        <nav class="grid grid-cols-2 gap-3" aria-label="Plot Mode">
+            <button onclick="switchMode('bode')" id="modeTabBode" class="p-3.5 rounded-2xl border-2 font-bold text-sm sm:text-base transition flex items-center justify-center gap-2 bg-white border-slate-200 text-slate-600 hover:border-indigo-400">
+                <span>📈</span>
+                <span id="modeTabBodeText">Plot Bode (Magnitude & Phase)</span>
+            </button>
+            <button onclick="switchMode('nyquist')" id="modeTabNyquist" class="p-3.5 rounded-2xl border-2 font-bold text-sm sm:text-base transition flex items-center justify-center gap-2 bg-cyan-50 border-cyan-600 text-cyan-900 shadow-sm">
+                <span>🧭</span>
+                <span id="modeTabNyquistText">Plot Nyquist (Im vs Re)</span>
+            </button>
+        </nav>
+
+        <!-- Dedicated Full-Width View for Bode Plot -->
+        <section id="bodeView" class="hidden space-y-5">
+            <!-- Bode Stepper -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <button onclick="setBodeStep(1)" id="bodeStepBtn1" class="p-3 rounded-xl border-2 text-left transition bg-indigo-50 border-indigo-600">
+                    <span class="block text-xs font-bold text-indigo-600" id="bs1Num">LANGKAH 1</span>
+                    <span class="text-sm font-semibold text-slate-800" id="bs1Title">Bentuk Piawai</span>
+                </button>
+                <button onclick="setBodeStep(2)" id="bodeStepBtn2" class="p-3 rounded-xl border-2 text-left transition bg-white border-slate-200 hover:border-indigo-300">
+                    <span class="block text-xs font-bold text-slate-400" id="bs2Num">LANGKAH 2</span>
+                    <span class="text-sm font-semibold text-slate-700" id="bs2Title">Plot Titik & Jadual</span>
+                </button>
+                <button onclick="setBodeStep(3)" id="bodeStepBtn3" class="p-3 rounded-xl border-2 text-left transition bg-white border-slate-200 hover:border-indigo-300">
+                    <span class="block text-xs font-bold text-slate-400" id="bs3Num">LANGKAH 3</span>
+                    <span class="text-sm font-semibold text-slate-700" id="bs3Title">Lengkungan Sebenar</span>
+                </button>
+                <button onclick="setBodeStep(4)" id="bodeStepBtn4" class="p-3 rounded-xl border-2 text-left transition bg-white border-slate-200 hover:border-emerald-300">
+                    <span class="block text-xs font-bold text-emerald-600" id="bs4Num">ANALISIS</span>
+                    <span class="text-sm font-semibold text-slate-700" id="bs4Title">Ukur GM & PM</span>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <!-- Left: Bode Guide -->
+                <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-4">
+                    <div id="bodeGuideContent" class="space-y-4 text-sm sm:text-base leading-relaxed">
+                        <!-- Dynamic Bode guide -->
+                    </div>
+                </div>
+
+                <!-- Right: Bode Canvases -->
+                <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 flex flex-col gap-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 id="bodePlotTitle" class="font-bold text-slate-800 text-base sm:text-lg">Rajah Bode Interaktif</h3>
+                            <p id="bodePlotSub" class="text-sm text-slate-500">Magnitud (dB) & Fasa (°) melawan Frekuensi ω (Skala Log)</p>
+                        </div>
+                        <label class="inline-flex items-center gap-1.5 text-sm cursor-pointer select-none">
+                            <input type="checkbox" id="toggleBodeExact" checked onchange="drawBodePlots()" class="rounded text-indigo-600 focus:ring-indigo-500">
+                            <span id="lblBodeExact" class="font-medium text-slate-700">Lengkungan Sebenar</span>
+                        </label>
+                    </div>
+
+                    <!-- Bode Point-by-Point Bar -->
+                    <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3 flex flex-wrap items-center gap-2">
+                        <button onclick="bodePrevPt()" class="px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 rounded-lg text-sm font-semibold">◀</button>
+                        <button onclick="bodeNextPt()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-bold shadow-sm">
+                            <span id="bodeNextPtText">Plot Titik Seterusnya</span> ▶
+                        </button>
+                        <button onclick="toggleBodeAuto()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-bold shadow-sm">
+                            ▶ <span id="bodeAutoText">Main Automatik</span>
+                        </button>
+                        <div id="bodePtCaption" class="text-xs sm:text-sm font-medium text-indigo-950 ml-auto"></div>
+                    </div>
+
+                    <div class="w-full h-56 relative border border-slate-200 rounded-xl overflow-hidden bg-slate-50">
+                        <canvas id="bodeMagCanvas" class="w-full h-full block"></canvas>
+                    </div>
+                    <div class="w-full h-56 relative border border-slate-200 rounded-xl overflow-hidden bg-slate-50">
+                        <canvas id="bodePhaseCanvas" class="w-full h-full block"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bode Data Table -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-3">
+                <h3 id="bodeTableTitle" class="font-bold text-slate-800 text-base sm:text-lg">Jadual Nilai Plot Bode (Titik demi Titik)</h3>
+                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table class="w-full text-center border-collapse text-sm sm:text-base">
+                        <thead class="bg-slate-100 text-slate-800 border-b border-slate-200">
+                            <tr>
+                                <th class="p-2.5 border-r border-slate-200">ω (rad/s)</th>
+                                <th class="p-2.5 border-r border-slate-200 text-indigo-800">Magnitud |H(jω)| (dB)</th>
+                                <th class="p-2.5 text-pink-800">Fasa ∠H(jω) (°)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bodeSimpleTableBody" class="divide-y divide-slate-200 font-mono text-slate-700"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Dedicated Full-Width View for Nyquist Plot Step-by-Step -->
+        <section id="nyquistView" class="space-y-5">
+            <!-- Nyquist Theory Banner -->
+            <div id="nyquistTheoryBox" class="bg-gradient-to-r from-cyan-50 to-indigo-50 border border-cyan-200 rounded-2xl p-5 sm:p-6 space-y-3">
+                <!-- Dynamic bilingual Nyquist theory injected here -->
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <!-- Left: Step-by-Step Nyquist Guide -->
+                <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-4">
+                    <div id="nyquistGuideContent" class="space-y-4 text-sm sm:text-base leading-relaxed">
+                        <!-- Dynamic Nyquist guide injected here -->
+                    </div>
+                </div>
+
+                <!-- Right: Interactive Nyquist Canvas & Controls -->
+                <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 flex flex-col gap-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 id="nyqPlotTitle" class="font-bold text-slate-800 text-base sm:text-lg">Rajah Nyquist (Im vs Re)</h3>
+                            <p id="nyqPlotSub" class="text-sm text-slate-500">Garis biru = ω &gt; 0 • Garis putus-putus = cerminan ω &lt; 0 • Pangkah merah = (-1, 0)</p>
+                        </div>
+                        <label class="inline-flex items-center gap-1.5 text-sm cursor-pointer select-none">
+                            <input type="checkbox" id="toggleNyqMirror" checked onchange="drawNyquistPlot()" class="rounded text-cyan-600 focus:ring-cyan-500">
+                            <span id="lblNyqMirror" class="font-medium text-slate-700">Cerminan (ω &lt; 0)</span>
+                        </label>
+                    </div>
+
+                    <!-- Nyquist Point-by-Point Controls -->
+                    <div class="bg-cyan-50 border border-cyan-200 rounded-xl p-3.5 flex flex-col gap-2.5">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button onclick="resetNyqPlot()" class="px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 rounded-lg text-sm font-semibold transition">
+                                ↺ <span id="nyqBtnReset">Mula Semula</span>
+                            </button>
+                            <button onclick="prevNyqPlot()" class="px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 rounded-lg text-sm font-semibold transition">
+                                ◀ <span id="nyqBtnPrev">Sebelum</span>
+                            </button>
+                            <button onclick="nextNyqPlot()" class="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-sm font-bold shadow-sm transition">
+                                <span id="nyqBtnNext">Plot Titik Seterusnya</span> ▶
+                            </button>
+                            <button onclick="toggleNyqAutoPlay()" id="nyqBtnAuto" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-bold shadow-sm transition">
+                                ▶ <span id="nyqBtnAutoText">Main Automatik</span>
+                            </button>
+                            <button onclick="toggleNyqSmoothAnim()" id="nyqBtnSmooth" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-bold shadow-sm transition ml-auto">
+                                ✨ <span id="nyqBtnSmoothText">Animasi Vektor</span>
+                            </button>
+                        </div>
+                        <div id="nyqStatusCaption" class="text-sm text-cyan-950 font-medium bg-white/80 rounded-lg px-3 py-2 border border-cyan-100">
+                            <!-- Live caption -->
+                        </div>
+                    </div>
+
+                    <div class="w-full h-80 sm:h-96 relative border border-slate-200 rounded-xl overflow-hidden bg-slate-50">
+                        <canvas id="nyquistCanvas" class="w-full h-full block"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Nyquist Value Table -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-3">
+                <div>
+                    <h3 id="nyqTableTitle" class="font-bold text-slate-800 text-base sm:text-lg">
+                        Jadual Nilai Plot Nyquist (Titik demi Titik)
+                    </h3>
+                    <p id="nyqTableSub" class="text-sm text-slate-500">
+                        Klik mana-mana baris dalam jadual untuk melihat titik tersebut di atas satah kompleks Nyquist.
+                    </p>
+                </div>
+                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table class="w-full text-center border-collapse text-sm sm:text-base">
+                        <thead class="bg-slate-100 text-slate-800 border-b border-slate-200">
+                            <tr>
+                                <th class="p-2.5 border-r border-slate-200">ω (rad/s)</th>
+                                <th class="p-2.5 border-r border-slate-200 text-cyan-800">Real Re[H(jω)]</th>
+                                <th class="p-2.5 border-r border-slate-200 text-cyan-800">Imag Im[H(jω)]</th>
+                                <th class="p-2.5 border-r border-slate-200 text-indigo-800">Magnitud |H(jω)|</th>
+                                <th class="p-2.5 text-pink-800">Fasa ∠H(jω) (°)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="nyquistTableBody" class="divide-y divide-slate-200 font-mono text-slate-700">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer with Lecturer Credit -->
+    <footer class="bg-white border-t border-slate-200 mt-8 py-4 text-center text-sm text-slate-600">
+        <div class="max-w-7xl mx-auto px-4">
+            Disediakan untuk pengajaran Sistem Kawalan &bull; Pensyarah: <span class="font-bold text-slate-900">Ts. Dr. Hanani</span>
+        </div>
+    </footer>
+
+    <script>
+        // ==========================================
+        // 1. STATE & TRANSLATIONS (BM / EN)
+        // ==========================================
+        let currentLang = 'ms';
+        let currentExample = 'ex0a';
+        let currentMode = 'nyquist'; // 'bode' or 'nyquist'
+        let currentBodeStep = 1;
+        let bodePointIndex = 0;
+        let bodeAutoTimer = null;
+        let currentStep = 7;
+        let nyqPointIndex = 0;
+        let nyqAutoTimer = null;
+        let nyqAnimFrameId = null;
+        let isNyqSmoothRunning = false;
+        let nyqAnimT = 0;
+
+        const i18n = {
+            ms: {
+                appTitle: "Tutor Interaktif Plot Nyquist",
+                appSubtitle: "Sistem Kawalan & Analisis Kestabilan",
+                ex0a: "Asas 1: Zero at Origin — H(s) = s",
+                ex0b: "Asas 2: Pole at Origin — H(s) = 1 / s",
+                ex0c: "Asas 3: Real Zero — H(s) = s + 10",
+                ex0d: "Asas 4: Real Pole — H(s) = 1 / (s + 1)",
+                ex1: "Contoh 1: H(s) = 100 / (s + 30)",
+                ex2: "Contoh 2: H(s) = 2000 / [s(s + 10)(s + 50)] (Stabil)",
+                ex3: "Contoh 3: H(s) = 50000 / [s(s + 10)(s + 20)] (Tidak Stabil)",
+                problemTag: "Fungsi Pindah (Transfer Function)",
+                problemPrompt: "Lukis Plot Nyquist dan kaji kestabilan bagi sistem berikut:"
+            },
+            en: {
+                appTitle: "Interactive Nyquist Plot Tutor",
+                appSubtitle: "Control Systems & Stability Analysis",
+                ex0a: "Basic 1: Zero at Origin — H(s) = s",
+                ex0b: "Basic 2: Pole at Origin — H(s) = 1 / s",
+                ex0c: "Basic 3: Real Zero — H(s) = s + 10",
+                ex0d: "Basic 4: Real Pole — H(s) = 1 / (s + 1)",
+                ex1: "Example 1: H(s) = 100 / (s + 30)",
+                ex2: "Example 2: H(s) = 2000 / [s(s + 10)(s + 50)] (Stable)",
+                ex3: "Example 3: H(s) = 50000 / [s(s + 10)(s + 20)] (Unstable)",
+                problemTag: "Transfer Function",
+                problemPrompt: "Draw the Nyquist Plot and analyze the stability of the following system:"
+            }
+        };
+
+        // ==========================================
+        // 2. TRANSFER FUNCTION DEFINITIONS & MATH
+        // ==========================================
+        const systems = {
+            ex0a: {
+                latexRaw: "$$H(s) = s$$",
+                latexProper: "$$H(j\\omega) = j\\omega$$",
+                wMin: 0.2,
+                wMax: 5,
+                magMin: -20,
+                magMax: 20,
+                phaseMin: 0,
+                phaseMax: 100,
+                sampleFreqs: [0.2, 0.5, 1, 2, 3, 4, 5],
+                parts: [],
+                evalExact: (w) => {
+                    const mag = w;
+                    const magDb = 20 * Math.log10(mag);
+                    const phaseDeg = 90;
+                    return { magDb, phaseDeg };
+                }
+            },
+            ex0b: {
+                latexRaw: "$$H(s) = \\frac{1}{s}$$",
+                latexProper: "$$H(j\\omega) = \\frac{1}{j\\omega} = -j\\frac{1}{\\omega}$$",
+                wMin: 0.2,
+                wMax: 10,
+                magMin: -20,
+                magMax: 20,
+                phaseMin: -100,
+                phaseMax: 0,
+                sampleFreqs: [0.2, 0.5, 1, 2, 4, 5, 10],
+                parts: [],
+                evalExact: (w) => {
+                    const mag = 1 / w;
+                    const magDb = 20 * Math.log10(mag);
+                    const phaseDeg = -90;
+                    return { magDb, phaseDeg };
+                }
+            },
+            ex0c: {
+                latexRaw: "$$H(s) = s + 10$$",
+                latexProper: "$$H(j\\omega) = 10 + j\\omega$$",
+                wMin: 0.1,
+                wMax: 50,
+                magMin: 15,
+                magMax: 40,
+                phaseMin: 0,
+                phaseMax: 100,
+                sampleFreqs: [0.1, 1, 2, 5, 10, 20, 50],
+                parts: [],
+                evalExact: (w) => {
+                    const mag = Math.sqrt(100 + w * w);
+                    const magDb = 20 * Math.log10(mag);
+                    const phaseDeg = Math.atan2(w, 10) * (180 / Math.PI);
+                    return { magDb, phaseDeg };
+                }
+            },
+            ex0d: {
+                latexRaw: "$$H(s) = \\frac{1}{s + 1}$$",
+                latexProper: "$$H(j\\omega) = \\frac{1}{1 + j\\omega}$$",
+                wMin: 0.05,
+                wMax: 20,
+                magMin: -30,
+                magMax: 5,
+                phaseMin: -100,
+                phaseMax: 10,
+                sampleFreqs: [0.05, 0.2, 0.5, 1, 2, 5, 20],
+                parts: [],
+                evalExact: (w) => {
+                    const mag = 1 / Math.sqrt(1 + w * w);
+                    const magDb = 20 * Math.log10(mag);
+                    const phaseDeg = -Math.atan2(w, 1) * (180 / Math.PI);
+                    return { magDb, phaseDeg };
+                }
+            },
+            ex1: {
+                latexRaw: "$$H(s) = \\frac{100}{s + 30}$$",
+                latexProper: "$$H(j\\omega) = \\frac{100}{30\\left(1 + j\\frac{\\omega}{30}\\right)} = \\frac{3.333}{1 + j\\frac{\\omega}{30}}$$",
+                wMin: 1,
+                wMax: 1000,
+                magMin: -30,
+                magMax: 20,
+                phaseMin: -100,
+                phaseMax: 10,
+                sampleFreqs: [1, 3, 10, 30, 100, 300, 1000],
+                parts: [
+                    {
+                        id: "gain",
+                        color: "#0284c7",
+                        shortNameMs: "Pemalar (K)",
+                        shortNameEn: "Gain (K)",
+                        nameMs: "Bahagian 1: Pemalar Gandaan (K = 3.333)",
+                        nameEn: "Part 1: Constant Gain (K = 3.333)",
+                        latex: "$$K = \\frac{100}{30} \\approx 3.333 \\Rightarrow 20\\log_{10}(3.333) = +10.46\\text{ dB}$$",
+                        ruleMs: "Garis lurus mendatar pada +10.46 dB. Fasa sentiasa 0°.",
+                        ruleEn: "Flat horizontal line at +10.46 dB. Phase is always 0°.",
+                        magAsymp: (w) => 20 * Math.log10(100 / 30),
+                        phaseAsymp: (w) => 0
+                    },
+                    {
+                        id: "pole1",
+                        color: "#e11d48",
+                        shortNameMs: "Kutub ω=30",
+                        shortNameEn: "Pole ω=30",
+                        nameMs: "Bahagian 2: Kutub Nyata pada ωc = 30 rad/s",
+                        nameEn: "Part 2: Real Pole at ωc = 30 rad/s",
+                        latex: "$$\\frac{1}{1 + j\\frac{\\omega}{30}} \\quad (\\omega_c = 30\\text{ rad/s})$$",
+                        ruleMs: "Magnitud: 0 dB sehingga ω = 30, kemudian turun -20 dB/dekad. Fasa: 0° (ω ≤ 3), turun -45°/dekad sehingga -90° (ω ≥ 300).",
+                        ruleEn: "Magnitude: 0 dB up to ω = 30, then drops at -20 dB/decade. Phase: 0° (ω ≤ 3), drops -45°/decade to -90° (ω ≥ 300).",
+                        magAsymp: (w) => (w <= 30 ? 0 : -20 * Math.log10(w / 30)),
+                        phaseAsymp: (w) => {
+                            if (w <= 3) return 0;
+                            if (w >= 300) return -90;
+                            return -45 * Math.log10(w / 3);
+                        }
+                    }
+                ],
+                evalExact: (w) => {
+                    const re = 30;
+                    const im = w;
+                    const mag = 100 / Math.sqrt(re * re + im * im);
+                    const magDb = 20 * Math.log10(mag);
+                    const phaseDeg = -Math.atan2(im, re) * (180 / Math.PI);
+                    return { magDb, phaseDeg };
+                },
+                step1Notes: {
+                    ms: `
+                        <p class="text-sm text-slate-700 leading-relaxed">
+                            Untuk melukis Plot Bode dengan mudah, kita mesti menulis semula setiap faktor dalam <strong>bentuk piawai (proper form)</strong> iaitu <code class="bg-slate-100 px-1.5 py-0.5 rounded text-indigo-700">(1 + s/ωc)</code> supaya pemalar pada denominator menjadi <strong>1</strong>.
+                        </p>
+                        <div class="bg-indigo-50/70 border border-indigo-100 rounded-xl p-3.5 text-sm space-y-2">
+                            <p class="font-semibold text-indigo-900">Langkah Algebra:</p>
+                            <ol class="list-decimal list-inside text-slate-700 space-y-1">
+                                <li>Faktorkan keluar <strong>30</strong> daripada penyebut <code class="text-xs bg-white px-1 rounded">(s + 30)</code>.</li>
+                                <li>Gantikan <code class="text-xs bg-white px-1 rounded">s = jω</code> untuk domain frekuensi.</li>
+                                <li>Kenal pasti gandaan DC: <code class="text-xs bg-white px-1 rounded">K = 100 / 30 = 3.333</code> dan frekuensi penjuru <code class="text-xs bg-white px-1 rounded">ωc = 30 rad/s</code>.</li>
+                            </ol>
+                        </div>
+                    `,
+                    en: `
+                        <p class="text-sm text-slate-700 leading-relaxed">
+                            To sketch a Bode Plot easily, rewrite every factor in <strong>proper (standard) form</strong> <code class="bg-slate-100 px-1.5 py-0.5 rounded text-indigo-700">(1 + s/ωc)</code> so that the constant term in the denominator equals <strong>1</strong>.
+                        </p>
+                        <div class="bg-indigo-50/70 border border-indigo-100 rounded-xl p-3.5 text-sm space-y-2">
+                            <p class="font-semibold text-indigo-900">Algebraic Steps:</p>
+                            <ol class="list-decimal list-inside text-slate-700 space-y-1">
+                                <li>Factor out <strong>30</strong> from the denominator <code class="text-xs bg-white px-1 rounded">(s + 30)</code>.</li>
+                                <li>Substitute <code class="text-xs bg-white px-1 rounded">s = jω</code> for frequency response.</li>
+                                <li>Identify DC gain: <code class="text-xs bg-white px-1 rounded">K = 100 / 30 = 3.333</code> and corner frequency <code class="text-xs bg-white px-1 rounded">ωc = 30 rad/s</code>.</li>
+                            </ol>
+                        </div>
+                    `
+                }
+            },
+
+            ex2: {
+                latexRaw: "$$H(s) = \\frac{2000}{s(s + 10)(s + 50)}$$",
+                latexProper: "$$H(j\\omega) = \\frac{2000}{(10)(50) \\cdot j\\omega \\left(1 + j\\frac{\\omega}{10}\\right)\\left(1 + j\\frac{\\omega}{50}\\right)} = \\frac{4}{j\\omega \\left(1 + j\\frac{\\omega}{10}\\right)\\left(1 + j\\frac{\\omega}{50}\\right)}$$",
+                wMin: 0.1,
+                wMax: 1000,
+                magMin: -80,
+                magMax: 40,
+                phaseMin: -280,
+                phaseMax: -80,
+                sampleFreqs: [0.1, 1, 5, 10, 50, 100, 500, 1000],
+                parts: [
+                    {
+                        id: "gain",
+                        color: "#0284c7",
+                        shortNameMs: "Pemalar (K=4)",
+                        shortNameEn: "Gain (K=4)",
+                        nameMs: "Bahagian 1: Pemalar Gandaan (K = 4)",
+                        nameEn: "Part 1: Constant Gain (K = 4)",
+                        latex: "$$K = \\frac{2000}{500} = 4 \\Rightarrow 20\\log_{10}(4) = +12.04\\text{ dB}$$",
+                        ruleMs: "Garis lurus mendatar pada +12.04 dB. Fasa 0°.",
+                        ruleEn: "Flat horizontal line at +12.04 dB. Phase 0°.",
+                        magAsymp: (w) => 20 * Math.log10(4),
+                        phaseAsymp: (w) => 0
+                    },
+                    {
+                        id: "integrator",
+                        color: "#16a34a",
+                        shortNameMs: "Asalan (1/jω)",
+                        shortNameEn: "Origin (1/jω)",
+                        nameMs: "Bahagian 2: Kutub pada Asalan (1 / jω)",
+                        nameEn: "Part 2: Pole at Origin (1 / jω)",
+                        latex: "$$\\frac{1}{j\\omega}$$",
+                        ruleMs: "Garis lurus kecerunan -20 dB/dekad yang melintasi 0 dB pada ω = 1 rad/s. Fasa malar pada -90°.",
+                        ruleEn: "Straight line with -20 dB/dec slope crossing 0 dB at ω = 1 rad/s. Constant phase at -90°.",
+                        magAsymp: (w) => -20 * Math.log10(w),
+                        phaseAsymp: (w) => -90
+                    },
+                    {
+                        id: "pole1",
+                        color: "#e11d48",
+                        shortNameMs: "Kutub ω=10",
+                        shortNameEn: "Pole ω=10",
+                        nameMs: "Bahagian 3: Kutub Nyata pada ωc1 = 10 rad/s",
+                        nameEn: "Part 3: Real Pole at ωc1 = 10 rad/s",
+                        latex: "$$\\frac{1}{1 + j\\frac{\\omega}{10}}$$",
+                        ruleMs: "0 dB sebelum ω = 10, kemudian kecerunan -20 dB/dekad. Fasa turun dari 0° (ω=1) ke -90° (ω=100).",
+                        ruleEn: "0 dB before ω = 10, then -20 dB/dec slope. Phase drops from 0° (ω=1) to -90° (ω=100).",
+                        magAsymp: (w) => (w <= 10 ? 0 : -20 * Math.log10(w / 10)),
+                        phaseAsymp: (w) => (w <= 1 ? 0 : w >= 100 ? -90 : -45 * Math.log10(w / 1))
+                    },
+                    {
+                        id: "pole2",
+                        color: "#d97706",
+                        shortNameMs: "Kutub ω=50",
+                        shortNameEn: "Pole ω=50",
+                        nameMs: "Bahagian 4: Kutub Nyata pada ωc2 = 50 rad/s",
+                        nameEn: "Part 4: Real Pole at ωc2 = 50 rad/s",
+                        latex: "$$\\frac{1}{1 + j\\frac{\\omega}{50}}$$",
+                        ruleMs: "0 dB sebelum ω = 50, kemudian kecerunan -20 dB/dekad. Fasa turun dari 0° (ω=5) ke -90° (ω=500).",
+                        ruleEn: "0 dB before ω = 50, then -20 dB/dec slope. Phase drops from 0° (ω=5) to -90° (ω=500).",
+                        magAsymp: (w) => (w <= 50 ? 0 : -20 * Math.log10(w / 50)),
+                        phaseAsymp: (w) => (w <= 5 ? 0 : w >= 500 ? -90 : -45 * Math.log10(w / 5))
+                    }
+                ],
+                evalExact: (w) => {
+                    const mag = 2000 / (w * Math.sqrt(w * w + 100) * Math.sqrt(w * w + 2500));
+                    const magDb = 20 * Math.log10(mag);
+                    const phaseDeg = -90 - (Math.atan2(w, 10) + Math.atan2(w, 50)) * (180 / Math.PI);
+                    return { magDb, phaseDeg };
+                },
+                step1Notes: {
+                    ms: `
+                        <p class="text-sm text-slate-700 leading-relaxed">
+                            Sistem tertib ke-3 ini mempunyai satu kutub pada asalan <code class="bg-slate-100 px-1 rounded">s</code> dan dua kutub nyata <code class="bg-slate-100 px-1 rounded">(s+10)</code> serta <code class="bg-slate-100 px-1 rounded">(s+50)</code>.
+                        </p>
+                        <div class="bg-indigo-50/70 border border-indigo-100 rounded-xl p-3.5 text-sm space-y-1.5">
+                            <p class="font-semibold text-indigo-900">Langkah Algebra:</p>
+                            <p class="text-slate-700">Faktorkan <strong>10</strong> dan <strong>50</strong> daripada penyebut: <code class="bg-white px-1 rounded">2000 / (10 × 50) = 4</code>. Ini memberikan gandaan DC <code class="bg-white px-1 rounded">K = 4</code>.</p>
+                        </div>
+                    `,
+                    en: `
+                        <p class="text-sm text-slate-700 leading-relaxed">
+                            This 3rd-order system has a pole at the origin <code class="bg-slate-100 px-1 rounded">s</code> and two real poles <code class="bg-slate-100 px-1 rounded">(s+10)</code> and <code class="bg-slate-100 px-1 rounded">(s+50)</code>.
+                        </p>
+                        <div class="bg-indigo-50/70 border border-indigo-100 rounded-xl p-3.5 text-sm space-y-1.5">
+                            <p class="font-semibold text-indigo-900">Algebraic Steps:</p>
+                            <p class="text-slate-700">Factor out <strong>10</strong> and <strong>50</strong> from the denominator: <code class="bg-white px-1 rounded">2000 / (10 × 50) = 4</code>, yielding gain <code class="bg-white px-1 rounded">K = 4</code>.</p>
+                        </div>
+                    `
+                }
+            },
+
+            ex3: {
+                latexRaw: "$$H(s) = \\frac{50000}{s(s + 10)(s + 20)}$$",
+                latexProper: "$$H(j\\omega) = \\frac{50000}{(10)(20) \\cdot j\\omega \\left(1 + j\\frac{\\omega}{10}\\right)\\left(1 + j\\frac{\\omega}{20}\\right)} = \\frac{250}{j\\omega \\left(1 + j\\frac{\\omega}{10}\\right)\\left(1 + j\\frac{\\omega}{20}\\right)}$$",
+                wMin: 0.1,
+                wMax: 1000,
+                magMin: -60,
+                magMax: 70,
+                phaseMin: -280,
+                phaseMax: -80,
+                sampleFreqs: [0.1, 1, 2, 10, 20, 100, 200, 1000],
+                parts: [
+                    {
+                        id: "gain",
+                        color: "#0284c7",
+                        shortNameMs: "Pemalar (K=250)",
+                        shortNameEn: "Gain (K=250)",
+                        nameMs: "Bahagian 1: Pemalar Gandaan Tinggi (K = 250)",
+                        nameEn: "Part 1: High Constant Gain (K = 250)",
+                        latex: "$$K = \\frac{50000}{200} = 250 \\Rightarrow 20\\log_{10}(250) = +47.96\\text{ dB}$$",
+                        ruleMs: "Garis lurus mendatar pada +47.96 dB (sangat tinggi!). Fasa 0°.",
+                        ruleEn: "Flat horizontal line at +47.96 dB (very high!). Phase 0°.",
+                        magAsymp: (w) => 20 * Math.log10(250),
+                        phaseAsymp: (w) => 0
+                    },
+                    {
+                        id: "integrator",
+                        color: "#16a34a",
+                        shortNameMs: "Asalan (1/jω)",
+                        shortNameEn: "Origin (1/jω)",
+                        nameMs: "Bahagian 2: Kutub pada Asalan (1 / jω)",
+                        nameEn: "Part 2: Pole at Origin (1 / jω)",
+                        latex: "$$\\frac{1}{j\\omega}$$",
+                        ruleMs: "Kecerunan -20 dB/dekad melalui (ω=1, 0 dB). Fasa -90°.",
+                        ruleEn: "-20 dB/dec slope passing through (ω=1, 0 dB). Phase -90°.",
+                        magAsymp: (w) => -20 * Math.log10(w),
+                        phaseAsymp: (w) => -90
+                    },
+                    {
+                        id: "pole1",
+                        color: "#e11d48",
+                        shortNameMs: "Kutub ω=10",
+                        shortNameEn: "Pole ω=10",
+                        nameMs: "Bahagian 3: Kutub Nyata pada ωc1 = 10 rad/s",
+                        nameEn: "Part 3: Real Pole at ωc1 = 10 rad/s",
+                        latex: "$$\\frac{1}{1 + j\\frac{\\omega}{10}}$$",
+                        ruleMs: "0 dB sebelum ω = 10, kemudian kecerunan -20 dB/dekad.",
+                        ruleEn: "0 dB before ω = 10, then -20 dB/dec slope.",
+                        magAsymp: (w) => (w <= 10 ? 0 : -20 * Math.log10(w / 10)),
+                        phaseAsymp: (w) => (w <= 1 ? 0 : w >= 100 ? -90 : -45 * Math.log10(w / 1))
+                    },
+                    {
+                        id: "pole2",
+                        color: "#d97706",
+                        shortNameMs: "Kutub ω=20",
+                        shortNameEn: "Pole ω=20",
+                        nameMs: "Bahagian 4: Kutub Nyata pada ωc2 = 20 rad/s",
+                        nameEn: "Part 4: Real Pole at ωc2 = 20 rad/s",
+                        latex: "$$\\frac{1}{1 + j\\frac{\\omega}{20}}$$",
+                        ruleMs: "0 dB sebelum ω = 20, kemudian kecerunan -20 dB/dekad.",
+                        ruleEn: "0 dB before ω = 20, then -20 dB/dec slope.",
+                        magAsymp: (w) => (w <= 20 ? 0 : -20 * Math.log10(w / 20)),
+                        phaseAsymp: (w) => (w <= 2 ? 0 : w >= 200 ? -90 : -45 * Math.log10(w / 2))
+                    }
+                ],
+                evalExact: (w) => {
+                    const mag = 50000 / (w * Math.sqrt(w * w + 100) * Math.sqrt(w * w + 400));
+                    const magDb = 20 * Math.log10(mag);
+                    const phaseDeg = -90 - (Math.atan2(w, 10) + Math.atan2(w, 20)) * (180 / Math.PI);
+                    return { magDb, phaseDeg };
+                },
+                step1Notes: {
+                    ms: `
+                        <p class="text-sm text-slate-700 leading-relaxed">
+                            Perhatikan bagaimana gandaan yang terlalu besar (<code class="bg-slate-100 px-1 rounded">50,000</code>) menaikkan keseluruhan keluk magnitud ke atas sehingga menyebabkan sistem menjadi <strong>Tidak Stabil</strong> dalam gelung tertutup!
+                        </p>
+                        <div class="bg-rose-50 border border-rose-100 rounded-xl p-3.5 text-sm">
+                            <p class="font-semibold text-rose-900">Bentuk Piawai:</p>
+                            <p class="text-slate-700 mt-1">Faktorkan <strong>10</strong> dan <strong>20</strong>: <code class="bg-white px-1 rounded">50000 / 200 = 250</code> (+47.96 dB).</p>
+                        </div>
+                    `,
+                    en: `
+                        <p class="text-sm text-slate-700 leading-relaxed">
+                            Notice how an excessively large gain (<code class="bg-slate-100 px-1 rounded">50,000</code>) shifts the magnitude curve upward, driving the closed-loop system into <strong>Instability</strong>!
+                        </p>
+                        <div class="bg-rose-50 border border-rose-100 rounded-xl p-3.5 text-sm">
+                            <p class="font-semibold text-rose-900">Proper Form:</p>
+                            <p class="text-slate-700 mt-1">Factor out <strong>10</strong> and <strong>20</strong>: <code class="bg-white px-1 rounded">50000 / 200 = 250</code> (+47.96 dB).</p>
+                        </div>
+                    `
+                }
+            }
+        };
+
+        // ==========================================
+        // 3. STABILITY MARGIN SOLVER (GM & PM)
+        // ==========================================
+        function findMargins(sys) {
+            const steps = 2000;
+            const logMin = Math.log10(sys.wMin);
+            const logMax = Math.log10(sys.wMax);
+
+            let w_gc = null;
+            let w_pc = null;
+            let prevW = sys.wMin;
+            let prevVal = sys.evalExact(prevW);
+
+            for (let i = 1; i <= steps; i++) {
+                const w = Math.pow(10, logMin + (i / steps) * (logMax - logMin));
+                const currVal = sys.evalExact(w);
+
+                if (w_gc === null && prevVal.magDb >= 0 && currVal.magDb <= 0) {
+                    const ratio = prevVal.magDb / (prevVal.magDb - currVal.magDb);
+                    w_gc = prevW + ratio * (w - prevW);
+                }
+
+                if (w_pc === null && prevVal.phaseDeg >= -180 && currVal.phaseDeg <= -180) {
+                    const ratio = (prevVal.phaseDeg + 180) / (prevVal.phaseDeg - currVal.phaseDeg);
+                    w_pc = prevW + ratio * (w - prevW);
+                }
+
+                prevW = w;
+                prevVal = currVal;
+            }
+
+            let pm = null;
+            let gm = null;
+            if (w_gc !== null) pm = 180 + sys.evalExact(w_gc).phaseDeg;
+            if (w_pc !== null) gm = -sys.evalExact(w_pc).magDb;
+
+            return { w_gc, pm, w_pc, gm };
+        }
+
+        // ==========================================
+        // 4. POINT-BY-POINT CONTROLS & TABLE LOGIC
+        // ==========================================
+        function stopAutoPlot() {
+            if (autoPlotTimer) {
+                clearInterval(autoPlotTimer);
+                autoPlotTimer = null;
+            }
+            const btnText = document.getElementById('btnAutoPtText');
+            if (btnText) btnText.textContent = i18n[currentLang].btnAutoPlay;
+        }
+
+        function toggleAutoPlot() {
+            const sys = systems[currentExample];
+            if (autoPlotTimer) {
+                stopAutoPlot();
+                return;
+            }
+            isPointModeActive = true;
+            if (activePointIndex >= sys.sampleFreqs.length - 1 || activePointIndex < 0) {
+                activePointIndex = 0;
+            }
+            updatePointPlotUI();
+            drawAllPlots();
+
+            const btnText = document.getElementById('btnAutoPtText');
+            if (btnText) btnText.textContent = i18n[currentLang].btnAutoPause;
+
+            autoPlotTimer = setInterval(() => {
+                if (activePointIndex < sys.sampleFreqs.length - 1) {
+                    activePointIndex++;
+                    updatePointPlotUI();
+                    drawAllPlots();
+                } else {
+                    stopAutoPlot();
+                }
+            }, 900);
+        }
+
+        function resetPointPlot() {
+            stopAutoPlot();
+            isPointModeActive = true;
+            activePointIndex = -1;
+            updatePointPlotUI();
+            drawAllPlots();
+        }
+
+        function nextPointPlot() {
+            stopAutoPlot();
+            const sys = systems[currentExample];
+            isPointModeActive = true;
+            if (activePointIndex < sys.sampleFreqs.length - 1) {
+                activePointIndex++;
+            }
+            updatePointPlotUI();
+            drawAllPlots();
+        }
+
+        function prevPointPlot() {
+            stopAutoPlot();
+            isPointModeActive = true;
+            if (activePointIndex > 0) {
+                activePointIndex--;
+            } else {
+                activePointIndex = 0;
+            }
+            updatePointPlotUI();
+            drawAllPlots();
+        }
+
+        function jumpToPoint(idx) {
+            stopAutoPlot();
+            isPointModeActive = true;
+            activePointIndex = idx;
+            updatePointPlotUI();
+            drawAllPlots();
+        }
+
+        function changePlotTarget(val) {
+            stopAutoPlot();
+            activePlotTarget = val;
+            isPointModeActive = true;
+            activePointIndex = 0;
+            updatePointPlotUI();
+            renderDataTable();
+            drawAllPlots();
+        }
+
+        function populateTargetDropdown() {
+            const sys = systems[currentExample];
+            const select = document.getElementById('ptTargetSelect');
+            if (!select) return;
+            const isMs = currentLang === 'ms';
+
+            let html = '';
+            sys.parts.forEach(p => {
+                html += `<option value="${p.id}">${isMs ? p.nameMs : p.nameEn}</option>`;
+            });
+            html += `<option value="overall">${i18n[currentLang].overallLabel}</option>`;
+            select.innerHTML = html;
+
+            // Keep valid target
+            const exists = activePlotTarget === 'overall' || sys.parts.some(p => p.id === activePlotTarget);
+            if (!exists) {
+                activePlotTarget = currentStep === 3 ? sys.parts[0].id : 'overall';
+            }
+            select.value = activePlotTarget;
+        }
+
+        function evalTargetAtFreq(sys, targetId, w) {
+            if (targetId === 'overall') {
+                let mag = 0, phase = 0;
+                sys.parts.forEach(p => {
+                    mag += p.magAsymp(w);
+                    phase += p.phaseAsymp(w);
+                });
+                return { mag, phase, color: '#4f46e5' };
+            } else {
+                const part = sys.parts.find(p => p.id === targetId) || sys.parts[0];
+                return { mag: part.magAsymp(w), phase: part.phaseAsymp(w), color: part.color };
+            }
+        }
+
+        function updatePointPlotUI() {
+            const sys = systems[currentExample];
+            const isMs = currentLang === 'ms';
+            const caption = document.getElementById('ptStatusCaption');
+            const badge = document.getElementById('tableTargetBadge');
+
+            const targetObj = activePlotTarget === 'overall'
+                ? { name: i18n[currentLang].overallLabel }
+                : sys.parts.find(p => p.id === activePlotTarget);
+            const targetName = activePlotTarget === 'overall'
+                ? targetObj.name
+                : (isMs ? targetObj.nameMs : targetObj.nameEn);
+
+            if (badge) badge.textContent = targetName;
+
+            if (caption) {
+                if (activePointIndex < 0) {
+                    caption.innerHTML = isMs
+                        ? `Tekan <strong>"Plot Titik Seterusnya"</strong> atau klik mana-mana baris jadual di bawah untuk mula memplot <strong>${targetName}</strong>.`
+                        : `Click <strong>"Plot Next Point"</strong> or click any row in the table below to start plotting <strong>${targetName}</strong>.`;
+                } else {
+                    const w = sys.sampleFreqs[activePointIndex];
+                    const val = evalTargetAtFreq(sys, activePlotTarget, w);
+                    caption.innerHTML = isMs
+                        ? `Titik <strong>${activePointIndex + 1} / ${sys.sampleFreqs.length}</strong> pada <strong>ω = ${w} rad/s</strong> → Magnitud = <span class="text-indigo-700 font-bold">${val.mag.toFixed(2)} dB</span>, Fasa = <span class="text-pink-700 font-bold">${val.phase.toFixed(1)}°</span>`
+                        : `Point <strong>${activePointIndex + 1} / ${sys.sampleFreqs.length}</strong> at <strong>ω = ${w} rad/s</strong> → Magnitude = <span class="text-indigo-700 font-bold">${val.mag.toFixed(2)} dB</span>, Phase = <span class="text-pink-700 font-bold">${val.phase.toFixed(1)}°</span>`;
+                }
+            }
+
+            // Highlight active table row
+            const rows = document.querySelectorAll('#dataTableBody tr');
+            rows.forEach((tr, idx) => {
+                if (idx === activePointIndex) {
+                    tr.classList.add('row-active');
+                } else {
+                    tr.classList.remove('row-active');
+                }
+            });
+        }
+
+        function renderDataTable() {
+            const sys = systems[currentExample];
+            const isMs = currentLang === 'ms';
+            const thead = document.getElementById('dataTableHead');
+            const tbody = document.getElementById('dataTableBody');
+            if (!thead || !tbody) return;
+
+            document.getElementById('tableTitle').textContent = i18n[currentLang].tableTitle;
+            document.getElementById('tableSub').textContent = i18n[currentLang].tableSub;
+
+            // Build Header
+            let headRow1 = `<tr>
+                <th rowspan="2" class="p-2.5 border-r border-slate-200 bg-slate-200/70">ω (rad/s)</th>`;
+            sys.parts.forEach(p => {
+                const isSelected = activePlotTarget === p.id;
+                headRow1 += `<th colspan="2" class="p-2 border-r border-slate-200 ${isSelected ? 'bg-amber-100 text-amber-900' : ''}" style="border-top: 3px solid ${p.color}">
+                    ${isMs ? p.shortNameMs : p.shortNameEn}
+                </th>`;
+            });
+            headRow1 += `<th colspan="2" class="p-2 ${activePlotTarget === 'overall' ? 'bg-amber-100 text-amber-900' : 'bg-indigo-50 text-indigo-900'}" style="border-top: 3px solid #4f46e5">
+                ${isMs ? 'KESELURUHAN (SUM)' : 'OVERALL (SUM)'}
+            </th></tr>`;
+
+            let headRow2 = `<tr class="text-[11px] bg-slate-50 border-t border-slate-200">`;
+            sys.parts.forEach(() => {
+                headRow2 += `<th class="p-1.5 border-r border-slate-200 text-slate-600">dB</th>
+                             <th class="p-1.5 border-r border-slate-200 text-slate-600">°</th>`;
+            });
+            headRow2 += `<th class="p-1.5 border-r border-slate-200 text-indigo-700">dB</th>
+                         <th class="p-1.5 text-indigo-700">°</th></tr>`;
+
+            thead.innerHTML = headRow1 + headRow2;
+
+            // Build Rows
+            let bodyHtml = '';
+            sys.sampleFreqs.forEach((w, idx) => {
+                let sumMag = 0;
+                let sumPhase = 0;
+                const isActive = idx === activePointIndex;
+
+                bodyHtml += `<tr onclick="jumpToPoint(${idx})" class="cursor-pointer hover:bg-indigo-50/50 transition ${isActive ? 'row-active' : ''}">
+                    <td class="p-2.5 border-r border-slate-200 font-bold bg-slate-50/80">${w}</td>`;
+
+                sys.parts.forEach(p => {
+                    const m = p.magAsymp(w);
+                    const ph = p.phaseAsymp(w);
+                    sumMag += m;
+                    sumPhase += ph;
+                    const highlightCell = activePlotTarget === p.id ? 'bg-amber-50/60' : '';
+                    bodyHtml += `<td class="p-2 border-r border-slate-200 ${highlightCell}">${m.toFixed(1)}</td>
+                                 <td class="p-2 border-r border-slate-200 ${highlightCell}">${ph.toFixed(0)}°</td>`;
+                });
+
+                const highlightOverall = activePlotTarget === 'overall' ? 'bg-amber-50/60' : 'bg-indigo-50/30';
+                bodyHtml += `<td class="p-2 border-r border-slate-200 font-bold text-indigo-900 ${highlightOverall}">${sumMag.toFixed(1)}</td>
+                             <td class="p-2 font-bold text-indigo-900 ${highlightOverall}">${sumPhase.toFixed(0)}°</td>
+                </tr>`;
+            });
+
+            tbody.innerHTML = bodyHtml;
+        }
+
+        // ==========================================
+        // 5. CANVAS RENDERING ENGINE
+        // ==========================================
+        const magCanvas = document.getElementById('magCanvas');
+        const phaseCanvas = document.getElementById('phaseCanvas');
+        const overlayCanvas = document.getElementById('overlayCanvas');
+        const magCtx = magCanvas ? magCanvas.getContext('2d') : null;
+        const phaseCtx = phaseCanvas ? phaseCanvas.getContext('2d') : null;
+        const overlayCtx = overlayCanvas ? overlayCanvas.getContext('2d') : null;
+
+        function resizeCanvases() {
+            [magCanvas, phaseCanvas, overlayCanvas].forEach(canvas => {
+                const rect = canvas.parentElement.getBoundingClientRect();
+                if (rect.width === 0 || rect.height === 0) return;
+                const dpr = window.devicePixelRatio || 1;
+                canvas.width = rect.width * dpr;
+                canvas.height = rect.height * dpr;
+                const ctx = canvas.getContext('2d');
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            });
+            drawAllPlots();
+        }
+
+        function drawAllPlots() {
+            const sys = systems[currentExample];
+            drawSinglePlot(magCtx, magCanvas, sys, 'mag');
+            drawSinglePlot(phaseCtx, phaseCanvas, sys, 'phase');
+            drawOverlayAnimation(sys);
+        }
+
+        function startStabilityAnimation() {
+            if (animFrameId) cancelAnimationFrame(animFrameId);
+            animProgress = 0;
+            const duration = 3600;
+            let startTime = null;
+
+            function tick(timestamp) {
+                if (!startTime) startTime = timestamp;
+                const elapsed = timestamp - startTime;
+                animProgress = Math.min(1, elapsed / duration);
+                drawOverlayAnimation(systems[currentExample]);
+                if (animProgress < 1 && currentStep === 5) {
+                    animFrameId = requestAnimationFrame(tick);
+                }
+            }
+            animFrameId = requestAnimationFrame(tick);
+        }
+
+        function drawArrowHead(ctx, x, y, angle, color) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(-10, -5);
+            ctx.lineTo(-8, 0);
+            ctx.lineTo(-10, 5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function drawAnimatedSegment(ctx, x1, y1, x2, y2, t, color, dashed = false) {
+            if (t <= 0) return;
+            const clampedT = Math.min(1, Math.max(0, t));
+            const curX = x1 + (x2 - x1) * clampedT;
+            const curY = y1 + (y2 - y1) * clampedT;
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(curX, curY);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 3;
+            if (dashed) ctx.setLineDash([6, 4]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            const angle = Math.atan2(y2 - y1, x2 - x1);
+            drawArrowHead(ctx, curX, curY, angle, color);
+            ctx.restore();
+        }
+
+        function drawOverlayAnimation(sys) {
+            const wrapperRect = document.getElementById('plotWrapper').getBoundingClientRect();
+            const width = wrapperRect.width;
+            const height = wrapperRect.height;
+            overlayCtx.clearRect(0, 0, width, height);
+
+            if (currentStep !== 5 || width === 0 || height === 0) return;
+
+            const magRect = magCanvas.parentElement.getBoundingClientRect();
+            const phaseRect = phaseCanvas.parentElement.getBoundingClientRect();
+
+            const magOffsetY = magRect.top - wrapperRect.top;
+            const phaseOffsetY = phaseRect.top - wrapperRect.top;
+
+            const pad = { top: 20, right: 20, bottom: 32, left: 52 };
+            const plotW = magRect.width - pad.left - pad.right;
+            const magPlotH = magRect.height - pad.top - pad.bottom;
+            const phasePlotH = phaseRect.height - pad.top - pad.bottom;
+
+            const logMin = Math.log10(sys.wMin);
+            const logMax = Math.log10(sys.wMax);
+
+            const xToPx = (w) => pad.left + ((Math.log10(w) - logMin) / (logMax - logMin)) * plotW;
+            const magYToPx = (val) => magOffsetY + pad.top + magPlotH - ((val - sys.magMin) / (sys.magMax - sys.magMin)) * magPlotH;
+            const phaseYToPx = (val) => phaseOffsetY + pad.top + phasePlotH - ((val - sys.phaseMin) / (sys.phaseMax - sys.phaseMin)) * phasePlotH;
+
+            const margins = findMargins(sys);
+            const isMs = currentLang === 'ms';
+            const statusEl = document.getElementById('animStatusText');
+
+            if (margins.w_gc && !margins.w_pc) {
+                const xGc = xToPx(margins.w_gc);
+                const yMag0 = magYToPx(0);
+                const yPhaseGc = phaseYToPx(sys.evalExact(margins.w_gc).phaseDeg);
+
+                const t1 = animProgress / 0.6;
+                drawAnimatedSegment(overlayCtx, xGc, yMag0, xGc, yPhaseGc, t1, '#0284c7', true);
+
+                overlayCtx.beginPath();
+                overlayCtx.arc(xGc, yMag0, 5, 0, Math.PI * 2);
+                overlayCtx.fillStyle = '#0284c7';
+                overlayCtx.fill();
+
+                if (animProgress >= 0.6) {
+                    overlayCtx.fillStyle = '#047857';
+                    overlayCtx.fillRect(xGc + 10, yPhaseGc - 14, 136, 24);
+                    overlayCtx.fillStyle = '#ffffff';
+                    overlayCtx.font = 'bold 11px Inter';
+                    overlayCtx.fillText(`PM = +${margins.pm.toFixed(1)}° (Stabil)`, xGc + 16, yPhaseGc + 2);
+                }
+
+                if (statusEl) {
+                    statusEl.textContent = isMs
+                        ? `1. Dari Magnitud 0 dB (ω_gc = ${margins.w_gc.toFixed(1)}), turun ke Fasa → PM = +${margins.pm.toFixed(1)}°. Fasa tak pernah cecah -180° (GM = +∞).`
+                        : `1. From Mag 0 dB (ω_gc = ${margins.w_gc.toFixed(1)}), drop to Phase → PM = +${margins.pm.toFixed(1)}°. Phase never reaches -180° (GM = +∞).`;
+                }
+                return;
+            }
+
+            if (margins.w_gc && margins.w_pc) {
+                const xGc = xToPx(margins.w_gc);
+                const yMag0 = magYToPx(0);
+                const yPhaseGc = phaseYToPx(sys.evalExact(margins.w_gc).phaseDeg);
+                const yPhase180 = phaseYToPx(-180);
+
+                const xPc = xToPx(margins.w_pc);
+                const yMagPc = magYToPx(sys.evalExact(margins.w_pc).magDb);
+
+                const isStable = margins.pm > 0 && margins.gm > 0;
+                const statusColor = isStable ? '#10b981' : '#ef4444';
+
+                const t1 = animProgress / 0.30;
+                drawAnimatedSegment(overlayCtx, xGc, yMag0, xGc, yPhaseGc, t1, '#0284c7', true);
+
+                overlayCtx.beginPath();
+                overlayCtx.arc(xGc, yMag0, 5.5, 0, Math.PI * 2);
+                overlayCtx.fillStyle = '#0284c7';
+                overlayCtx.fill();
+
+                if (animProgress > 0.30) {
+                    const t2 = (animProgress - 0.30) / 0.15;
+                    drawAnimatedSegment(overlayCtx, xGc, yPhase180, xGc, yPhaseGc, t2, statusColor, false);
+
+                    if (t2 >= 0.8) {
+                        const badgeX = xGc + 8;
+                        const badgeY = (yPhase180 + yPhaseGc) / 2 - 11;
+                        overlayCtx.fillStyle = isStable ? '#047857' : '#b91c1c';
+                        overlayCtx.beginPath();
+                        overlayCtx.roundRect(badgeX, badgeY, 96, 22, 6);
+                        overlayCtx.fill();
+                        overlayCtx.fillStyle = '#ffffff';
+                        overlayCtx.font = 'bold 11px Inter';
+                        overlayCtx.fillText(`PM: ${margins.pm > 0 ? '+' : ''}${margins.pm.toFixed(1)}°`, badgeX + 8, badgeY + 15);
+                    }
+                }
+
+                if (animProgress > 0.45) {
+                    const t3 = (animProgress - 0.45) / 0.25;
+                    drawAnimatedSegment(overlayCtx, xGc, yPhase180, xPc, yPhase180, t3, '#d97706', true);
+                }
+
+                if (animProgress > 0.70) {
+                    const t4 = (animProgress - 0.70) / 0.30;
+                    drawAnimatedSegment(overlayCtx, xPc, yPhase180, xPc, yMagPc, t4, '#d97706', true);
+
+                    if (t4 >= 0.6) {
+                        drawAnimatedSegment(overlayCtx, xPc, yMagPc, xPc, yMag0, (t4 - 0.6) / 0.4, statusColor, false);
+                    }
+
+                    if (t4 >= 0.95) {
+                        const badgeX = xPc + 8;
+                        const badgeY = (yMagPc + yMag0) / 2 - 11;
+                        overlayCtx.fillStyle = isStable ? '#047857' : '#b91c1c';
+                        overlayCtx.beginPath();
+                        overlayCtx.roundRect(badgeX, badgeY, 106, 22, 6);
+                        overlayCtx.fill();
+                        overlayCtx.fillStyle = '#ffffff';
+                        overlayCtx.font = 'bold 11px Inter';
+                        overlayCtx.fillText(`GM: ${margins.gm > 0 ? '+' : ''}${margins.gm.toFixed(1)} dB`, badgeX + 8, badgeY + 15);
+                    }
+                }
+
+                if (statusEl) {
+                    if (animProgress < 0.45) {
+                        statusEl.textContent = isMs
+                            ? `Langkah A: Dari Magnitud 0 dB (ω_gc=${margins.w_gc.toFixed(1)}), turun ke lengkungan Fasa → PM = ${margins.pm > 0 ? '+' : ''}${margins.pm.toFixed(1)}°`
+                            : `Step A: From Mag 0 dB (ω_gc=${margins.w_gc.toFixed(1)}), drop to Phase curve → PM = ${margins.pm > 0 ? '+' : ''}${margins.pm.toFixed(1)}°`;
+                    } else if (animProgress < 0.70) {
+                        statusEl.textContent = isMs
+                            ? `Langkah B: Bergerak sepanjang garis -180° ke titik lintasan fasa (ω_pc=${margins.w_pc.toFixed(1)})...`
+                            : `Step B: Move along -180° threshold to phase crossover (ω_pc=${margins.w_pc.toFixed(1)})...`;
+                    } else {
+                        statusEl.textContent = isMs
+                            ? `Langkah C: Naik semula ke graf Magnitud → GM = ${margins.gm > 0 ? '+' : ''}${margins.gm.toFixed(1)} dB (${isStable ? 'STABIL ✅' : 'TIDAK STABIL ❌'})`
+                            : `Step C: Rise back to Magnitude plot → GM = ${margins.gm > 0 ? '+' : ''}${margins.gm.toFixed(1)} dB (${isStable ? 'STABLE ✅' : 'UNSTABLE ❌'})`;
+                    }
+                }
+            }
+        }
+
+        function drawSinglePlot(ctx, canvas, sys, type) {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const width = rect.width;
+            const height = rect.height;
+            if (width === 0 || height === 0) return;
+
+            ctx.clearRect(0, 0, width, height);
+
+            const pad = { top: 20, right: 20, bottom: 32, left: 52 };
+            const plotW = width - pad.left - pad.right;
+            const plotH = height - pad.top - pad.bottom;
+
+            const logMin = Math.log10(sys.wMin);
+            const logMax = Math.log10(sys.wMax);
+            const yMin = type === 'mag' ? sys.magMin : sys.phaseMin;
+            const yMax = type === 'mag' ? sys.magMax : sys.phaseMax;
+
+            const xToPx = (w) => pad.left + ((Math.log10(w) - logMin) / (logMax - logMin)) * plotW;
+            const yToPx = (val) => pad.top + plotH - ((val - yMin) / (yMax - yMin)) * plotH;
+
+            // 1. Logarithmic Gridlines
+            ctx.lineWidth = 1;
+            ctx.font = '11px Inter';
+            ctx.fillStyle = '#64748b';
+            ctx.textAlign = 'center';
+
+            const startDec = Math.floor(logMin);
+            const endDec = Math.ceil(logMax);
+
+            for (let dec = startDec; dec <= endDec; dec++) {
+                for (let mult = 1; mult <= 9; mult++) {
+                    const w = mult * Math.pow(10, dec);
+                    if (w < sys.wMin || w > sys.wMax) continue;
+                    const x = xToPx(w);
+
+                    ctx.beginPath();
+                    ctx.moveTo(x, pad.top);
+                    ctx.lineTo(x, pad.top + plotH);
+                    ctx.strokeStyle = mult === 1 ? '#cbd5e1' : '#e2e8f0';
+                    ctx.stroke();
+
+                    if (mult === 1) {
+                        ctx.fillText(w >= 1 ? w.toString() : w.toFixed(1), x, pad.top + plotH + 16);
+                    }
+                }
+            }
+
+            ctx.fillStyle = '#475569';
+            ctx.font = '600 11px Inter';
+            ctx.fillText(i18n[currentLang].freqAxis, pad.left + plotW / 2, height - 4);
+
+            // 2. Horizontal Gridlines
+            const yStep = type === 'mag' ? 20 : 45;
+            const firstY = Math.ceil(yMin / yStep) * yStep;
+            ctx.textAlign = 'right';
+
+            for (let yVal = firstY; yVal <= yMax; yVal += yStep) {
+                const y = yToPx(yVal);
+                ctx.beginPath();
+                ctx.moveTo(pad.left, y);
+                ctx.lineTo(pad.left + plotW, y);
+
+                if ((type === 'mag' && yVal === 0) || (type === 'phase' && yVal === -180)) {
+                    ctx.strokeStyle = '#ef4444';
+                    ctx.lineWidth = 1.5;
+                    ctx.setLineDash([4, 4]);
+                } else {
+                    ctx.strokeStyle = '#e2e8f0';
+                    ctx.lineWidth = 1;
+                    ctx.setLineDash([]);
+                }
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                ctx.fillStyle = ((type === 'mag' && yVal === 0) || (type === 'phase' && yVal === -180)) ? '#dc2626' : '#64748b';
+                ctx.fillText(yVal + (type === 'phase' ? '°' : ''), pad.left - 8, y + 4);
+            }
+
+            ctx.save();
+            ctx.translate(14, pad.top + plotH / 2);
+            ctx.rotate(-Math.PI / 2);
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#334155';
+            ctx.font = '600 11px Inter';
+            ctx.fillText(type === 'mag' ? i18n[currentLang].magAxis : i18n[currentLang].phaseAxis, 0, 0);
+            ctx.restore();
+
+            const numSamples = 400;
+            const showParts = document.getElementById('toggleParts').checked;
+            const showExact = document.getElementById('toggleExact').checked;
+
+            // 3. Draw Constituent Parts (Steps 3, 4, 5)
+            if (currentStep >= 3 && showParts) {
+                sys.parts.forEach(part => {
+                    const isActiveTarget = (currentStep === 3 || currentStep === 4) && activePlotTarget === part.id && activePointIndex >= 0;
+                    ctx.beginPath();
+                    ctx.strokeStyle = part.color;
+                    ctx.globalAlpha = (isPointModeActive && activePointIndex >= 0 && activePlotTarget !== part.id) ? 0.25 : 1.0;
+                    ctx.lineWidth = currentStep === 3 ? 2.5 : 1.5;
+                    ctx.setLineDash([5, 4]);
+
+                    for (let i = 0; i <= numSamples; i++) {
+                        const w = Math.pow(10, logMin + (i / numSamples) * (logMax - logMin));
+                        const val = type === 'mag' ? part.magAsymp(w) : part.phaseAsymp(w);
+                        const x = xToPx(w);
+                        const y = Math.max(pad.top, Math.min(pad.top + plotH, yToPx(val)));
+                        if (i === 0) ctx.moveTo(x, y);
+                        else ctx.lineTo(x, y);
+                    }
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    ctx.globalAlpha = 1.0;
+                });
+            }
+
+            // 4. Draw Overall Asymptotic Sum (Steps 4 & 5)
+            if (currentStep >= 4) {
+                ctx.beginPath();
+                ctx.strokeStyle = '#4f46e5';
+                ctx.globalAlpha = (isPointModeActive && activePointIndex >= 0 && activePlotTarget !== 'overall') ? 0.25 : 1.0;
+                ctx.lineWidth = 3;
+
+                for (let i = 0; i <= numSamples; i++) {
+                    const w = Math.pow(10, logMin + (i / numSamples) * (logMax - logMin));
+                    let sumVal = 0;
+                    sys.parts.forEach(p => {
+                        sumVal += type === 'mag' ? p.magAsymp(w) : p.phaseAsymp(w);
+                    });
+                    const x = xToPx(w);
+                    const y = Math.max(pad.top, Math.min(pad.top + plotH, yToPx(sumVal)));
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+                ctx.globalAlpha = 1.0;
+
+                if (showExact) {
+                    ctx.beginPath();
+                    ctx.strokeStyle = '#0f172a';
+                    ctx.globalAlpha = (isPointModeActive && activePointIndex >= 0) ? 0.25 : 1.0;
+                    ctx.lineWidth = 2;
+
+                    for (let i = 0; i <= numSamples; i++) {
+                        const w = Math.pow(10, logMin + (i / numSamples) * (logMax - logMin));
+                        const exact = sys.evalExact(w);
+                        const val = type === 'mag' ? exact.magDb : exact.phaseDeg;
+                        const x = xToPx(w);
+                        const y = Math.max(pad.top, Math.min(pad.top + plotH, yToPx(val)));
+                        if (i === 0) ctx.moveTo(x, y);
+                        else ctx.lineTo(x, y);
+                    }
+                    ctx.stroke();
+                    ctx.globalAlpha = 1.0;
+                }
+            }
+
+            // 5. POINT-BY-POINT PLOTTING OVERLAY (Steps 3 & 4)
+            if ((currentStep === 3 || currentStep === 4) && activePointIndex >= 0) {
+                const freqs = sys.sampleFreqs;
+                let linePts = [];
+
+                for (let i = 0; i <= activePointIndex; i++) {
+                    const w = freqs[i];
+                    const res = evalTargetAtFreq(sys, activePlotTarget, w);
+                    const val = type === 'mag' ? res.mag : res.phase;
+                    const x = xToPx(w);
+                    const y = Math.max(pad.top, Math.min(pad.top + plotH, yToPx(val)));
+                    linePts.push({ x, y, w, val, color: res.color });
+                }
+
+                // Draw connecting solid line between plotted points
+                if (linePts.length > 1) {
+                    ctx.beginPath();
+                    ctx.strokeStyle = linePts[0].color;
+                    ctx.lineWidth = 3.5;
+                    ctx.moveTo(linePts[0].x, linePts[0].y);
+                    for (let i = 1; i < linePts.length; i++) {
+                        ctx.lineTo(linePts[i].x, linePts[i].y);
+                    }
+                    ctx.stroke();
+                }
+
+                // Draw dots & labels
+                linePts.forEach((pt, idx) => {
+                    const isLatest = idx === activePointIndex;
+                    if (isLatest) {
+                        // Outer glow ring for active point
+                        ctx.beginPath();
+                        ctx.arc(pt.x, pt.y, 10, 0, Math.PI * 2);
+                        ctx.fillStyle = 'rgba(245, 158, 11, 0.35)';
+                        ctx.fill();
+
+                        // Vertical guide line
+                        ctx.beginPath();
+                        ctx.moveTo(pt.x, pad.top);
+                        ctx.lineTo(pt.x, pad.top + plotH);
+                        ctx.strokeStyle = '#f59e0b';
+                        ctx.lineWidth = 1.5;
+                        ctx.setLineDash([4, 3]);
+                        ctx.stroke();
+                        ctx.setLineDash([]);
+                    }
+
+                    ctx.beginPath();
+                    ctx.arc(pt.x, pt.y, isLatest ? 6 : 4.5, 0, Math.PI * 2);
+                    ctx.fillStyle = isLatest ? '#f59e0b' : pt.color;
+                    ctx.fill();
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+
+                    // Show coordinate badge on the latest active point
+                    if (isLatest) {
+                        const labelText = type === 'mag' ? `${pt.val.toFixed(1)} dB` : `${pt.val.toFixed(0)}°`;
+                        ctx.font = 'bold 11px Inter';
+                        const tw = ctx.measureText(labelText).width;
+                        let bx = pt.x + 10;
+                        if (bx + tw + 12 > width - pad.right) bx = pt.x - tw - 18;
+                        let by = pt.y - 10;
+                        if (by < pad.top + 4) by = pt.y + 8;
+
+                        ctx.fillStyle = '#0f172a';
+                        ctx.beginPath();
+                        ctx.roundRect(bx, by, tw + 10, 20, 5);
+                        ctx.fill();
+                        ctx.fillStyle = '#fef3c7';
+                        ctx.textAlign = 'left';
+                        ctx.fillText(labelText, bx + 5, by + 14);
+                    }
+                });
+            }
+
+            // 6. Stability Margin Visual Callouts (Step 5)
+            if (currentStep === 5) {
+                const margins = findMargins(sys);
+                if (margins.w_gc && type === 'mag') {
+                    const xGc = xToPx(margins.w_gc);
+                    ctx.fillStyle = '#0369a1';
+                    ctx.font = 'bold 10px Inter';
+                    ctx.textAlign = 'left';
+                    ctx.fillText(`ω_gc = ${margins.w_gc.toFixed(1)}`, xGc + 8, yToPx(0) - 8);
+                }
+                if (margins.w_pc && type === 'phase') {
+                    const xPc = xToPx(margins.w_pc);
+                    ctx.fillStyle = '#b45309';
+                    ctx.font = 'bold 10px Inter';
+                    ctx.textAlign = 'left';
+                    ctx.fillText(`ω_pc = ${margins.w_pc.toFixed(1)}`, xPc + 8, yToPx(-180) - 8);
+                }
+            }
+
+            // 7. Interactive Hover Cursor Line
+            if (hoverFreq && hoverFreq >= sys.wMin && hoverFreq <= sys.wMax) {
+                const hx = xToPx(hoverFreq);
+                ctx.beginPath();
+                ctx.moveTo(hx, pad.top);
+                ctx.lineTo(hx, pad.top + plotH);
+                ctx.strokeStyle = '#6366f1';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+            }
+        }
+
+        // ==========================================
+        // 6. CANVAS INTERACTION (MOUSE & TOUCH)
+        // ==========================================
+        function handleCanvasPointer(e, canvas) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const x = clientX - rect.left;
+
+            const pad = { left: 52, right: 20 };
+            const plotW = rect.width - pad.left - pad.right;
+            if (x < pad.left || x > pad.left + plotW) return;
+
+            const sys = systems[currentExample];
+            const logMin = Math.log10(sys.wMin);
+            const logMax = Math.log10(sys.wMax);
+
+            const ratio = (x - pad.left) / plotW;
+            hoverFreq = Math.pow(10, logMin + ratio * (logMax - logMin));
+
+            let magAsymp = 0;
+            sys.parts.forEach(p => magAsymp += p.magAsymp(hoverFreq));
+            const exact = sys.evalExact(hoverFreq);
+
+            document.getElementById('readOmega').textContent = hoverFreq.toFixed(2);
+            document.getElementById('readMagAsymp').textContent = magAsymp.toFixed(2);
+            document.getElementById('readMagExact').textContent = exact.magDb.toFixed(2);
+            document.getElementById('readPhaseExact').textContent = exact.phaseDeg.toFixed(1);
+
+            drawAllPlots();
+        }
+
+        [magCanvas, phaseCanvas].forEach(c => {
+            if (!c) return;
+            c.addEventListener('mousemove', (e) => handleCanvasPointer(e, c));
+            c.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                handleCanvasPointer(e, c);
+            }, { passive: false });
+        });
+
+        // ==========================================
+        // 7. THEORY & COMPARISON RENDERER (STEP 6)
+        // ==========================================
+        function updateUI() {
+            const lang = i18n[currentLang];
+            const sys = systems[currentExample];
+
+            // Header & Controls
+            document.getElementById('appTitle').textContent = currentLang === 'ms' ? 'Tutor Interaktif Plot Bode & Nyquist' : 'Interactive Bode & Nyquist Plot Tutor';
+            document.getElementById('appSubtitle').innerHTML = `${lang.appSubtitle} • <span class="text-amber-300 font-semibold">Ts. Dr. Hanani</span>`;
+            document.getElementById('langBtnText').textContent = currentLang === 'ms' ? 'EN' : 'BM';
+
+            // Update Mode Tab Buttons
+            const tabBode = document.getElementById('modeTabBode');
+            const tabNyq = document.getElementById('modeTabNyquist');
+            const bodeView = document.getElementById('bodeView');
+            const nyqView = document.getElementById('nyquistView');
+            document.getElementById('modeTabBodeText').textContent = currentLang === 'ms' ? 'Plot Bode (Magnitud & Fasa)' : 'Bode Plot (Magnitude & Phase)';
+            document.getElementById('modeTabNyquistText').textContent = currentLang === 'ms' ? 'Plot Nyquist (Im vs Re)' : 'Nyquist Plot (Im vs Re)';
+
+            if (currentMode === 'bode') {
+                tabBode.className = "p-3.5 rounded-2xl border-2 font-bold text-sm sm:text-base transition flex items-center justify-center gap-2 bg-indigo-50 border-indigo-600 text-indigo-900 shadow-sm";
+                tabNyq.className = "p-3.5 rounded-2xl border-2 font-bold text-sm sm:text-base transition flex items-center justify-center gap-2 bg-white border-slate-200 text-slate-600 hover:border-cyan-400";
+                bodeView.classList.remove('hidden');
+                nyqView.classList.add('hidden');
+            } else {
+                tabBode.className = "p-3.5 rounded-2xl border-2 font-bold text-sm sm:text-base transition flex items-center justify-center gap-2 bg-white border-slate-200 text-slate-600 hover:border-indigo-400";
+                tabNyq.className = "p-3.5 rounded-2xl border-2 font-bold text-sm sm:text-base transition flex items-center justify-center gap-2 bg-cyan-50 border-cyan-600 text-cyan-900 shadow-sm";
+                bodeView.classList.add('hidden');
+                nyqView.classList.remove('hidden');
+            }
+
+            const sel = document.getElementById('exampleSelect');
+            sel.options[0].text = lang.ex0a;
+            sel.options[1].text = lang.ex0b;
+            sel.options[2].text = lang.ex0c;
+            sel.options[3].text = lang.ex0d;
+            sel.options[4].text = lang.ex1;
+            sel.options[5].text = lang.ex2;
+            sel.options[6].text = lang.ex3;
+            sel.value = currentExample;
+
+            document.getElementById('problemTag').textContent = lang.problemTag;
+            document.getElementById('problemPrompt').textContent = currentLang === 'ms'
+                ? (currentMode === 'bode' ? 'Lukis Plot Bode dan kaji kestabilan bagi sistem berikut:' : 'Lukis Plot Nyquist dan kaji kestabilan bagi sistem berikut:')
+                : (currentMode === 'bode' ? 'Draw the Bode Plot and analyze the stability of the following system:' : 'Draw the Nyquist Plot and analyze the stability of the following system:');
+            document.getElementById('tfDisplay').innerHTML = sys.latexRaw;
+
+            if (currentMode === 'bode') {
+                updateBodeUI();
+                drawBodePlots();
+            } else {
+                updateNyquistUI();
+                drawNyquistPlot();
+            }
+
+            // Trigger KaTeX math rendering
+            if (window.renderMathInElement) {
+                renderMathInElement(document.body, {
+                    delimiters: [
+                        { left: '$$', right: '$$', display: true },
+                        { left: '$', right: '$', display: false }
+                    ]
+                });
+            }
+        }
+
+        // ==========================================
+        // 8. UI & STEP CONTENT UPDATES
+        // ==========================================
+        function evalNyquistPoint(sys, w) {
+            const exact = sys.evalExact(w);
+            const magLin = Math.pow(10, exact.magDb / 20);
+            const rad = exact.phaseDeg * (Math.PI / 180);
+            return {
+                w,
+                magLin,
+                magDb: exact.magDb,
+                phaseDeg: exact.phaseDeg,
+                re: magLin * Math.cos(rad),
+                im: magLin * Math.sin(rad)
+            };
+        }
+
+        function stopNyqAutoPlay() {
+            if (nyqAutoTimer) {
+                clearInterval(nyqAutoTimer);
+                nyqAutoTimer = null;
+            }
+            const t = document.getElementById('nyqBtnAutoText');
+            if (t) t.textContent = currentLang === 'ms' ? 'Main Automatik' : 'Auto Play';
+            stopNyqSmoothAnim();
+        }
+
+        function stopNyqSmoothAnim() {
+            if (nyqAnimFrameId) {
+                cancelAnimationFrame(nyqAnimFrameId);
+                nyqAnimFrameId = null;
+            }
+            isNyqSmoothRunning = false;
+            const s = document.getElementById('nyqBtnSmoothText');
+            if (s) s.textContent = currentLang === 'ms' ? 'Animasi Vektor' : 'Vector Animation';
+        }
+
+        function toggleNyqSmoothAnim() {
+            if (isNyqSmoothRunning) {
+                stopNyqSmoothAnim();
+                drawNyquistPlot();
+                return;
+            }
+            stopNyqAutoPlay();
+            isNyqSmoothRunning = true;
+            nyqAnimT = 0;
+            const s = document.getElementById('nyqBtnSmoothText');
+            if (s) s.textContent = currentLang === 'ms' ? 'Berhenti' : 'Stop';
+
+            const duration = 5000;
+            let startTime = null;
+            function stepAnim(ts) {
+                if (!startTime) startTime = ts;
+                nyqAnimT = Math.min(1, (ts - startTime) / duration);
+                const sys = systems[currentExample];
+                const logMin = Math.log10(sys.wMin);
+                const logMax = Math.log10(sys.wMax);
+                const wNow = Math.pow(10, logMin + nyqAnimT * (logMax - logMin));
+                const pt = evalNyquistPoint(sys, wNow);
+
+                const isMs = currentLang === 'ms';
+                const cap = document.getElementById('nyqStatusCaption');
+                if (cap) {
+                    cap.innerHTML = isMs
+                        ? `🚀 <strong>Animasi Bergerak:</strong> ω = <strong>${wNow.toFixed(2)} rad/s</strong> → Re = <span class="text-cyan-800 font-bold">${pt.re.toFixed(3)}</span>, Im = <span class="text-cyan-800 font-bold">${pt.im.toFixed(3)}</span> | |H| = <strong>${pt.magLin.toFixed(2)}</strong>, ∠H = <span class="text-pink-700 font-bold">${pt.phaseDeg.toFixed(1)}°</span>`
+                        : `🚀 <strong>Live Motion:</strong> ω = <strong>${wNow.toFixed(2)} rad/s</strong> → Re = <span class="text-cyan-800 font-bold">${pt.re.toFixed(3)}</span>, Im = <span class="text-cyan-800 font-bold">${pt.im.toFixed(3)}</span> | |H| = <strong>${pt.magLin.toFixed(2)}</strong>, ∠H = <span class="text-pink-700 font-bold">${pt.phaseDeg.toFixed(1)}°</span>`;
+                }
+
+                drawNyquistPlot(wNow);
+                if (nyqAnimT < 1 && isNyqSmoothRunning) {
+                    nyqAnimFrameId = requestAnimationFrame(stepAnim);
+                } else {
+                    isNyqSmoothRunning = false;
+                    if (s) s.textContent = currentLang === 'ms' ? 'Animasi Vektor' : 'Vector Animation';
+                }
+            }
+            nyqAnimFrameId = requestAnimationFrame(stepAnim);
+        }
+
+        function toggleNyqAutoPlay() {
+            const sys = systems[currentExample];
+            if (nyqAutoTimer) {
+                stopNyqAutoPlay();
+                return;
+            }
+            if (nyqPointIndex >= sys.sampleFreqs.length - 1 || nyqPointIndex < 0) {
+                nyqPointIndex = 0;
+            }
+            updateNyquistUI();
+            drawNyquistPlot();
+            const t = document.getElementById('nyqBtnAutoText');
+            if (t) t.textContent = currentLang === 'ms' ? 'Berhenti' : 'Pause';
+
+            nyqAutoTimer = setInterval(() => {
+                if (nyqPointIndex < sys.sampleFreqs.length - 1) {
+                    nyqPointIndex++;
+                    updateNyquistUI();
+                    drawNyquistPlot();
+                } else {
+                    stopNyqAutoPlay();
+                }
+            }, 900);
+        }
+
+        function resetNyqPlot() {
+            stopNyqAutoPlay();
+            nyqPointIndex = 0;
+            updateNyquistUI();
+            drawNyquistPlot();
+        }
+
+        function nextNyqPlot() {
+            stopNyqAutoPlay();
+            const sys = systems[currentExample];
+            if (nyqPointIndex < sys.sampleFreqs.length - 1) nyqPointIndex++;
+            updateNyquistUI();
+            drawNyquistPlot();
+        }
+
+        function prevNyqPlot() {
+            stopNyqAutoPlay();
+            if (nyqPointIndex > 0) nyqPointIndex--;
+            updateNyquistUI();
+            drawNyquistPlot();
+        }
+
+        function jumpToNyqPoint(idx) {
+            stopNyqAutoPlay();
+            nyqPointIndex = idx;
+            updateNyquistUI();
+            drawNyquistPlot();
+        }
+
+        function updateNyquistUI() {
+            const sys = systems[currentExample];
+            const isMs = currentLang === 'ms';
+
+            const nyqPlotTitle = document.getElementById('nyqPlotTitle');
+            if (nyqPlotTitle) nyqPlotTitle.textContent = isMs ? 'Rajah Nyquist (Im vs Re)' : 'Nyquist Diagram (Im vs Re)';
+            document.getElementById('nyqPlotSub').textContent = isMs
+                ? 'Garis biru = ω > 0 • Garis putus-putus = cerminan ω < 0 • Pangkah merah = (-1, 0)'
+                : 'Blue line = ω > 0 • Dashed line = mirror ω < 0 • Red cross = (-1, 0)';
+            document.getElementById('lblNyqMirror').textContent = isMs ? 'Cerminan (ω < 0)' : 'Mirror (ω < 0)';
+            document.getElementById('nyqBtnReset').textContent = isMs ? 'Mula Semula' : 'Reset';
+            document.getElementById('nyqBtnPrev').textContent = isMs ? 'Sebelum' : 'Prev';
+            document.getElementById('nyqBtnNext').textContent = isMs ? 'Plot Titik Seterusnya' : 'Plot Next Point';
+            document.getElementById('nyqTableTitle').textContent = isMs ? 'Jadual Nilai Plot Nyquist (Titik demi Titik)' : 'Nyquist Plot Value Table (Point-by-Point)';
+            document.getElementById('nyqTableSub').textContent = isMs
+                ? 'Klik mana-mana baris dalam jadual untuk melihat titik tersebut di atas satah kompleks Nyquist.'
+                : 'Click any row in the table to highlight that point on the Nyquist complex plane.';
+
+            // Render Nyquist Theory Banner (Gaya Mudah / Tadika)
+            const theoryBox = document.getElementById('nyquistTheoryBox');
+            if (theoryBox) {
+                theoryBox.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="font-bold text-slate-900 text-base sm:text-lg">
+                            ${isMs ? '🎈 Apa Itu Plot Nyquist? (Versi Paling Senang!)' : '🎈 What is a Nyquist Plot? (Super Easy Version!)'}
+                        </h3>
+                        <span class="text-xs font-bold bg-white text-indigo-700 border border-indigo-200 px-3 py-1 rounded-full">
+                            ${isMs ? 'Jangan langgar pangkah merah (-1, 0)!' : 'Don\'t hit the red cross (-1, 0)!'}
+                        </span>
+                    </div>
+                    <p class="text-sm sm:text-base text-slate-700 leading-relaxed">
+                        ${isMs
+                            ? 'Bayangkan graf ini macam <strong>peta mainan</strong>. Garis biru ialah <strong>laluan kereta</strong> kita dari mula sampai habis. Di tengah peta ada <strong>pangkah merah (-1, 0)</strong> iaitu <strong>kawasan bahaya (api)</strong>!'
+                            : 'Imagine this graph is a <strong>treasure map</strong>. The blue line is our <strong>car path</strong> from start to finish. On the map, there is a <strong>red cross (-1, 0)</strong> which is the <strong>danger zone (fire)</strong>!'}
+                    </p>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+                        <div class="bg-white/90 rounded-xl p-3.5 border border-cyan-200 flex flex-col gap-2">
+                            <strong class="text-cyan-900">1. ${isMs ? 'Cara Baca Peta:' : 'How to Read the Map:'}</strong>
+                            <svg viewBox="0 0 200 100" class="w-full h-24 bg-cyan-50/50 rounded-lg border border-cyan-100">
+                                <!-- Axes -->
+                                <line x1="20" y1="50" x2="180" y2="50" stroke="#0891b2" stroke-width="2" />
+                                <line x1="100" y1="12" x2="100" y2="88" stroke="#0891b2" stroke-width="2" />
+                                <!-- Arrows -->
+                                <polygon points="184,50 176,46 176,54" fill="#0891b2" />
+                                <polygon points="16,50 24,46 24,54" fill="#0891b2" />
+                                <polygon points="100,8 96,16 104,16" fill="#0891b2" />
+                                <polygon points="100,92 96,84 104,84" fill="#0891b2" />
+                                <!-- Labels -->
+                                <text x="150" y="42" font-size="9" font-weight="bold" fill="#0e7490">${isMs ? 'Kanan (+Re)' : 'Right (+Re)'}</text>
+                                <text x="18" y="42" font-size="9" font-weight="bold" fill="#0e7490">${isMs ? 'Kiri (-Re)' : 'Left (-Re)'}</text>
+                                <text x="106" y="20" font-size="9" font-weight="bold" fill="#0e7490">${isMs ? 'Atas (+Im)' : 'Up (+Im)'}</text>
+                                <text x="106" y="88" font-size="9" font-weight="bold" fill="#0e7490">${isMs ? 'Bawah (-Im)' : 'Down (-Im)'}</text>
+                                <circle cx="100" cy="50" r="3" fill="#0f172a" />
+                            </svg>
+                            <p class="text-slate-600">${isMs ? '<strong>Re</strong> = gerak <strong>Kiri / Kanan</strong>.<br><strong>Im</strong> = gerak <strong>Atas / Bawah</strong>.' : '<strong>Re</strong> = move <strong>Left / Right</strong>.<br><strong>Im</strong> = move <strong>Up / Down</strong>.'}</p>
+                        </div>
+                        <div class="bg-white/90 rounded-xl p-3.5 border border-emerald-200 flex flex-col gap-2">
+                            <strong class="text-emerald-800">2. ${isMs ? '✅ STABIL (Selamat!):' : '✅ STABLE (Safe!):'}</strong>
+                            <svg viewBox="0 0 200 100" class="w-full h-24 bg-emerald-50/40 rounded-lg border border-emerald-100">
+                                <!-- Axes -->
+                                <line x1="15" y1="50" x2="185" y2="50" stroke="#94a3b8" stroke-width="1.2" />
+                                <line x1="125" y1="10" x2="125" y2="90" stroke="#94a3b8" stroke-width="1.2" />
+                                <!-- Critical Point (-1, 0) outside the loop -->
+                                <g stroke="#ef4444" stroke-width="2.5">
+                                    <line x1="50" y1="44" x2="62" y2="56" />
+                                    <line x1="62" y1="44" x2="50" y2="56" />
+                                </g>
+                                <text x="36" y="72" font-size="9" font-weight="bold" fill="#dc2626">(-1, 0)</text>
+                                <!-- Safe Blue Curve (stays to the right of -1,0) -->
+                                <path d="M 125 50 C 90 50, 90 82, 125 82 C 165 82, 175 50, 125 50" fill="none" stroke="#0284c7" stroke-width="2.5" />
+                                <path d="M 125 50 C 90 50, 90 18, 125 18 C 165 18, 175 50, 125 50" fill="none" stroke="#0284c7" stroke-width="1.8" stroke-dasharray="4 3" opacity="0.6" />
+                                <text x="108" y="95" font-size="8.5" font-weight="bold" fill="#047857">${isMs ? 'Tak kena (-1, 0)' : 'Misses (-1, 0)'}</text>
+                            </svg>
+                            <p class="text-slate-600">${isMs ? 'Garis biru <strong>tak pusing keliling</strong> pangkah merah (-1, 0). Sistem kita selamat!' : 'The blue line <strong>does NOT wrap around</strong> the red cross (-1, 0). Our system is safe!'}</p>
+                        </div>
+                        <div class="bg-white/90 rounded-xl p-3.5 border border-rose-200 flex flex-col gap-2">
+                            <strong class="text-rose-800">3. ${isMs ? '❌ TIDAK STABIL (Bahaya!):' : '❌ UNSTABLE (Danger!):'}</strong>
+                            <svg viewBox="0 0 200 100" class="w-full h-24 bg-rose-50/40 rounded-lg border border-rose-100">
+                                <!-- Axes -->
+                                <line x1="15" y1="50" x2="185" y2="50" stroke="#94a3b8" stroke-width="1.2" />
+                                <line x1="135" y1="10" x2="135" y2="90" stroke="#94a3b8" stroke-width="1.2" />
+                                <!-- Critical Point (-1, 0) inside the loop -->
+                                <g stroke="#ef4444" stroke-width="2.5">
+                                    <line x1="80" y1="44" x2="92" y2="56" />
+                                    <line x1="92" y1="44" x2="80" y2="56" />
+                                </g>
+                                <text x="68" y="69" font-size="9" font-weight="bold" fill="#dc2626">(-1, 0)</text>
+                                <!-- Danger Blue Curve (wraps around -1,0) -->
+                                <path d="M 135 50 C 120 92, 32 90, 32 50" fill="none" stroke="#0284c7" stroke-width="2.5" />
+                                <path d="M 32 50 C 32 10, 120 8, 135 50" fill="none" stroke="#0284c7" stroke-width="1.8" stroke-dasharray="4 3" opacity="0.6" />
+                                <text x="48" y="95" font-size="8.5" font-weight="bold" fill="#be123c">${isMs ? 'Keliling (-1, 0)!' : 'Wraps (-1, 0)!'}</text>
+                            </svg>
+                            <p class="text-slate-600">${isMs ? 'Garis biru <strong>pusing keliling</strong> pangkah merah (-1, 0). Sistem jadi pening / meletup!' : 'The blue line <strong>wraps around</strong> the red cross (-1, 0). System goes crazy!'}</p>
+                        </div>
+                    </div>
+                `;
+            }
+
+            const w = sys.sampleFreqs[nyqPointIndex] ?? sys.sampleFreqs[0];
+            const pt = evalNyquistPoint(sys, w);
+            document.getElementById('nyqStatusCaption').innerHTML = isMs
+                ? `Titik <strong>${nyqPointIndex + 1} / ${sys.sampleFreqs.length}</strong> pada <strong>ω = ${w} rad/s</strong> → Re = <span class="text-cyan-800 font-bold">${pt.re.toFixed(3)}</span>, Im = <span class="text-cyan-800 font-bold">${pt.im.toFixed(3)}</span> | ∠H = <span class="text-pink-700 font-bold">${pt.phaseDeg.toFixed(1)}°</span>`
+                : `Point <strong>${nyqPointIndex + 1} / ${sys.sampleFreqs.length}</strong> at <strong>ω = ${w} rad/s</strong> → Re = <span class="text-cyan-800 font-bold">${pt.re.toFixed(3)}</span>, Im = <span class="text-cyan-800 font-bold">${pt.im.toFixed(3)}</span> | ∠H = <span class="text-pink-700 font-bold">${pt.phaseDeg.toFixed(1)}°</span>`;
+
+            // Left Step-by-Step Guide
+            const m = findMargins(sys);
+            const isStable = (m.pm === null || m.pm > 0) && (m.gm === null || m.gm > 0);
+            const startPt = evalNyquistPoint(sys, sys.sampleFreqs[0]);
+
+            // Exact worked-out Nyquist algebraic steps per example
+            const nyqStepsMap = {
+                ex0a: {
+                    sub: `$$H(j\\omega) = j\\omega$$`,
+                    conjMs: `
+                        <div class="text-left text-xs sm:text-sm space-y-2 p-1">
+                            <p class="text-slate-700">Tiada pecahan! Terus nampak bahagian <strong>Re</strong> dan <strong>Im</strong>:</p>
+                            <div class="math-box text-center py-1">$$H(j\\omega) = \\underbrace{0}_{\\text{Re}} + j\\underbrace{\\omega}_{\\text{Im}}$$</div>
+                        </div>
+                    `,
+                    conjEn: `
+                        <div class="text-left text-xs sm:text-sm space-y-2 p-1">
+                            <p class="text-slate-700">No fraction! We can immediately see <strong>Re</strong> and <strong>Im</strong>:</p>
+                            <div class="math-box text-center py-1">$$H(j\\omega) = \\underbrace{0}_{\\text{Re}} + j\\underbrace{\\omega}_{\\text{Im}}$$</div>
+                        </div>
+                    `,
+                    limitsMs: `• Apabila <strong>ω = 0</strong>: Re = <strong>0</strong>, Im = <strong>0</strong> (Mula dari asalan).<br>• Apabila <strong>ω → ∞</strong>: Re = <strong>0</strong>, Im → <strong>+∞</strong> (Garis lurus ke atas pada paksi khayalan positif, sudut +90°).`,
+                    limitsEn: `• As <strong>ω = 0</strong>: Re = <strong>0</strong>, Im = <strong>0</strong> (Starts at origin).<br>• As <strong>ω → ∞</strong>: Re = <strong>0</strong>, Im → <strong>+∞</strong> (Straight line upward along +Im axis, angle +90°).`,
+                    crossMs: `Garis lurus sentiasa pada paksi khayalan (Re = 0) dan <strong>tidak pernah</strong> menyentuh pangkah merah (-1, 0). Sistem <strong>STABIL</strong>.`,
+                    crossEn: `The line stays strictly on the imaginary axis (Re = 0) and <strong>never</strong> hits the red cross (-1, 0). System is <strong>STABLE</strong>.`
+                },
+                ex0b: {
+                    sub: `$$H(j\\omega) = \\frac{1}{j\\omega}$$`,
+                    conjMs: `
+                        <div class="text-left text-xs sm:text-sm space-y-2 p-1">
+                            <div><strong>Darab atas & bawah dengan $-j$</strong> (ingat $j \\cdot (-j) = +1$):
+                                <div class="math-box text-center py-1">$$\\frac{1}{j\\omega} \\times \\frac{-j}{-j} = \\frac{-j}{\\omega} = \\underbrace{0}_{\\text{Re}} + j\\underbrace{\\left(-\\frac{1}{\\omega}\\right)}_{\\text{Im}}$$</div>
+                            </div>
+                        </div>
+                    `,
+                    conjEn: `
+                        <div class="text-left text-xs sm:text-sm space-y-2 p-1">
+                            <div><strong>Multiply top & bottom by $-j$</strong> (since $j \\cdot (-j) = +1$):
+                                <div class="math-box text-center py-1">$$\\frac{1}{j\\omega} \\times \\frac{-j}{-j} = \\frac{-j}{\\omega} = \\underbrace{0}_{\\text{Re}} + j\\underbrace{\\left(-\\frac{1}{\\omega}\\right)}_{\\text{Im}}$$</div>
+                            </div>
+                        </div>
+                    `,
+                    limitsMs: `• Apabila <strong>ω → 0⁺</strong>: Re = <strong>0</strong>, Im → <strong>-∞</strong> (Mula jauh di bawah pada -j∞).<br>• Apabila <strong>ω → ∞</strong>: Re = <strong>0</strong>, Im → <strong>0⁻</strong> (Naik ke asalan pada sudut -90°).`,
+                    limitsEn: `• As <strong>ω → 0⁺</strong>: Re = <strong>0</strong>, Im → <strong>-∞</strong> (Starts far below at -j∞).<br>• As <strong>ω → ∞</strong>: Re = <strong>0</strong>, Im → <strong>0⁻</strong> (Moves up to origin at angle -90°).`,
+                    crossMs: `Garis lurus berada pada paksi khayalan negatif (Re = 0, Im < 0) dan <strong>tidak mengelilingi</strong> (-1, 0). Sistem <strong>STABIL</strong>.`,
+                    crossEn: `The line lies on the negative imaginary axis (Re = 0, Im < 0) and <strong>does not encircle</strong> (-1, 0). System is <strong>STABLE</strong>.`
+                },
+                ex0c: {
+                    sub: `$$H(j\\omega) = 10 + j\\omega$$`,
+                    conjMs: `
+                        <div class="text-left text-xs sm:text-sm space-y-2 p-1">
+                            <p class="text-slate-700">Tiada pecahan! Terus asingkan <strong>Re</strong> dan <strong>Im</strong>:</p>
+                            <div class="math-box text-center py-1">$$H(j\\omega) = \\underbrace{10}_{\\text{Re}} + j\\underbrace{\\omega}_{\\text{Im}}$$</div>
+                        </div>
+                    `,
+                    conjEn: `
+                        <div class="text-left text-xs sm:text-sm space-y-2 p-1">
+                            <p class="text-slate-700">No fraction! Immediately separate <strong>Re</strong> and <strong>Im</strong>:</p>
+                            <div class="math-box text-center py-1">$$H(j\\omega) = \\underbrace{10}_{\\text{Re}} + j\\underbrace{\\omega}_{\\text{Im}}$$</div>
+                        </div>
+                    `,
+                    limitsMs: `• Apabila <strong>ω = 0</strong>: Re = <strong>+10</strong>, Im = <strong>0</strong> (Mula di x = 10 pada paksi Re).<br>• Apabila <strong>ω → ∞</strong>: Re = <strong>+10</strong>, Im → <strong>+∞</strong> (Garis lurus menegak naik ke atas pada x = 10).`,
+                    limitsEn: `• As <strong>ω = 0</strong>: Re = <strong>+10</strong>, Im = <strong>0</strong> (Starts at x = 10 on Re axis).<br>• As <strong>ω → ∞</strong>: Re = <strong>+10</strong>, Im → <strong>+∞</strong> (Vertical line going straight up at x = 10).`,
+                    crossMs: `Garis berada jauh di sebelah kanan (Re = +10) daripada pangkah merah (-1, 0). Sistem <strong>STABIL</strong>.`,
+                    crossEn: `The line stays far to the right (Re = +10) of the red cross (-1, 0). System is <strong>STABLE</strong>.`
+                },
+                ex0d: {
+                    sub: `$$H(j\\omega) = \\frac{1}{1 + j\\omega}$$`,
+                    conjMs: `
+                        <div class="text-left text-xs sm:text-sm space-y-2 p-1">
+                            <div><strong>a) Darab konjugat (tukar + ke −):</strong>
+                                <div class="math-box text-center py-1">$$\\frac{1}{1 + j\\omega} \\times \\frac{1 - j\\omega}{1 - j\\omega}$$</div>
+                            </div>
+                            <div><strong>b) Asingkan Re & Im:</strong>
+                                <div class="math-box text-center py-1">$$H(j\\omega) = \\underbrace{\\frac{1}{1 + \\omega^2}}_{\\text{Re}} + j\\underbrace{\\left(\\frac{-\\omega}{1 + \\omega^2}\\right)}_{\\text{Im}}$$</div>
+                            </div>
+                        </div>
+                    `,
+                    conjEn: `
+                        <div class="text-left text-xs sm:text-sm space-y-2 p-1">
+                            <div><strong>a) Multiply by conjugate (flip + to −):</strong>
+                                <div class="math-box text-center py-1">$$\\frac{1}{1 + j\\omega} \\times \\frac{1 - j\\omega}{1 - j\\omega}$$</div>
+                            </div>
+                            <div><strong>b) Separate Re & Im:</strong>
+                                <div class="math-box text-center py-1">$$H(j\\omega) = \\underbrace{\\frac{1}{1 + \\omega^2}}_{\\text{Re}} + j\\underbrace{\\left(\\frac{-\\omega}{1 + \\omega^2}\\right)}_{\\text{Im}}$$</div>
+                            </div>
+                        </div>
+                    `,
+                    limitsMs: `• Apabila <strong>ω = 0</strong>: Re = <strong>+1.0</strong>, Im = <strong>0</strong> (Mula di separuh bulatan kanan).<br>• Apabila <strong>ω = 1</strong>: Re = <strong>+0.5</strong>, Im = <strong>-0.5</strong> (Titik paling bawah).<br>• Apabila <strong>ω → ∞</strong>: Re → <strong>0</strong>, Im → <strong>0⁻</strong> (Tamat di asalan, sudut -90°).`,
+                    limitsEn: `• As <strong>ω = 0</strong>: Re = <strong>+1.0</strong>, Im = <strong>0</strong> (Starts at semicircle on right).<br>• As <strong>ω = 1</strong>: Re = <strong>+0.5</strong>, Im = <strong>-0.5</strong> (Lowest point).<br>• As <strong>ω → ∞</strong>: Re → <strong>0</strong>, Im → <strong>0⁻</strong> (Ends at origin, angle -90°).`,
+                    crossMs: `Separuh bulatan jelas di sukuan ke-4 (Re antara 0 hingga +1.0) dan <strong>tidak pernah</strong> menyentuh (-1, 0). Sistem <strong>STABIL</strong>.`,
+                    crossEn: `Clear semicircle in quadrant 4 (Re from 0 to +1.0) and <strong>never</strong> touches (-1, 0). System is <strong>STABLE</strong>.`
+                },
+                ex1: {
+                    sub: `$$H(j\\omega) = \\frac{100}{30 + j\\omega}$$`,
+                    conjMs: `
+                        <div class="text-left text-xs sm:text-sm space-y-2 p-1">
+                            <div><strong>a) Darab konjugat (tukar tanda + ke −):</strong>
+                                <div class="math-box text-center py-1">$$\\frac{100}{30 + j\\omega} \\times \\frac{30 - j\\omega}{30 - j\\omega}$$</div>
+                            </div>
+                            <div><strong>b) Kembang atas & bawah</strong> <span class="text-slate-500">($(a+jb)(a-jb)=a^2+b^2$):</span>
+                                <div class="math-box text-center py-1">$$= \\frac{100(30 - j\\omega)}{30^2 + \\omega^2} = \\frac{3000 - j100\\omega}{900 + \\omega^2}$$</div>
+                            </div>
+                            <div><strong>c) Asingkan Re (tiada $j$) & Im (ada $j$):</strong>
+                                <div class="math-box text-center py-1">$$H(j\\omega) = \\underbrace{\\frac{3000}{900 + \\omega^2}}_{\\text{Re}} + j\\underbrace{\\left(\\frac{-100\\omega}{900 + \\omega^2}\\right)}_{\\text{Im}}$$</div>
+                            </div>
+                        </div>
+                    `,
+                    conjEn: `
+                        <div class="text-left text-xs sm:text-sm space-y-2 p-1">
+                            <div><strong>a) Multiply by the conjugate (flip + to −):</strong>
+                                <div class="math-box text-center py-1">$$\\frac{100}{30 + j\\omega} \\times \\frac{30 - j\\omega}{30 - j\\omega}$$</div>
+                            </div>
+                            <div><strong>b) Expand top & bottom</strong> <span class="text-slate-500">($(a+jb)(a-jb)=a^2+b^2$):</span>
+                                <div class="math-box text-center py-1">$$= \\frac{100(30 - j\\omega)}{30^2 + \\omega^2} = \\frac{3000 - j100\\omega}{900 + \\omega^2}$$</div>
+                            </div>
+                            <div><strong>c) Separate Re (no $j$) & Im (with $j$):</strong>
+                                <div class="math-box text-center py-1">$$H(j\\omega) = \\underbrace{\\frac{3000}{900 + \\omega^2}}_{\\text{Re}} + j\\underbrace{\\left(\\frac{-100\\omega}{900 + \\omega^2}\\right)}_{\\text{Im}}$$</div>
+                            </div>
+                        </div>
+                    `,
+                    limitsMs: `• Apabila <strong>ω = 0</strong>: Re = 3000/900 = <strong>+3.33</strong>, Im = <strong>0</strong> (Mula di paksi nyata positif).<br>• Apabila <strong>ω → ∞</strong>: Re → <strong>0</strong>, Im → <strong>0⁻</strong> (Tamat di asalan, sudut -90°).`,
+                    limitsEn: `• As <strong>ω = 0</strong>: Re = 3000/900 = <strong>+3.33</strong>, Im = <strong>0</strong> (Starts on positive real axis).<br>• As <strong>ω → ∞</strong>: Re → <strong>0</strong>, Im → <strong>0⁻</strong> (Ends at origin, angle -90°).`,
+                    crossMs: `Lengkungan sentiasa di sukuan ke-4 (Im ≤ 0) dan <strong>tidak pernah</strong> memotong paksi nyata negatif. Oleh itu ia mustahil mengelilingi titik (-1, 0).`,
+                    crossEn: `The curve stays in the 4th quadrant (Im ≤ 0) and <strong>never</strong> crosses the negative real axis. It cannot encircle (-1, 0).`
+                },
+                ex2: {
+                    sub: `$$H(j\\omega) = \\frac{2000}{j\\omega(10 + j\\omega)(50 + j\\omega)}$$`,
+                    conjMs: `
+                        <div class="text-left text-xs sm:text-sm space-y-2 p-1">
+                            <div><strong>a) Kembangkan penyebut dahulu:</strong>
+                                <div class="math-box text-center py-1">$$j\\omega(500 + j60\\omega - \\omega^2) = -60\\omega^2 + j\\omega(500 - \\omega^2)$$</div>
+                            </div>
+                            <div><strong>b) Darab konjugat</strong> <span class="text-slate-500">$-60\\omega^2 - j\\omega(500 - \\omega^2)$:</span>
+                                <div class="math-box text-center py-1">$$\\text{Re} = \\frac{-120000\\omega^2}{D(\\omega)}, \\quad \\text{Im} = \\frac{-2000\\omega(500 - \\omega^2)}{D(\\omega)}$$</div>
+                            </div>
+                            <div class="text-xs text-slate-600 text-center">di mana $D(\\omega) = (-60\\omega^2)^2 + [\\omega(500-\\omega^2)]^2$</div>
+                        </div>
+                    `,
+                    conjEn: `
+                        <div class="text-left text-xs sm:text-sm space-y-2 p-1">
+                            <div><strong>a) Expand the denominator first:</strong>
+                                <div class="math-box text-center py-1">$$j\\omega(500 + j60\\omega - \\omega^2) = -60\\omega^2 + j\\omega(500 - \\omega^2)$$</div>
+                            </div>
+                            <div><strong>b) Multiply by the conjugate</strong> <span class="text-slate-500">$-60\\omega^2 - j\\omega(500 - \\omega^2)$:</span>
+                                <div class="math-box text-center py-1">$$\\text{Re} = \\frac{-120000\\omega^2}{D(\\omega)}, \\quad \\text{Im} = \\frac{-2000\\omega(500 - \\omega^2)}{D(\\omega)}$$</div>
+                            </div>
+                            <div class="text-xs text-slate-600 text-center">where $D(\\omega) = (-60\\omega^2)^2 + [\\omega(500-\\omega^2)]^2$</div>
+                        </div>
+                    `,
+                    limitsMs: `• Apabila <strong>ω → 0⁺</strong>: Magnitud → <strong>∞</strong>, Fasa → <strong>-90°</strong> (Mula dari -j∞).<br>• Apabila <strong>ω → ∞</strong>: Magnitud → <strong>0</strong>, Fasa → <strong>-270°</strong> (Tamat di asalan).`,
+                    limitsEn: `• As <strong>ω → 0⁺</strong>: Magnitude → <strong>∞</strong>, Phase → <strong>-90°</strong> (Starts from -j∞).<br>• As <strong>ω → ∞</strong>: Magnitude → <strong>0</strong>, Phase → <strong>-270°</strong> (Ends at origin).`,
+                    crossMs: `Memotong paksi nyata negatif apabila Im = 0 (ω<sub>pc</sub> = √500 ≈ <strong>22.36 rad/s</strong>) pada Re = 2000 / (-60 × 500) = <strong>-0.067</strong>. Kerana <strong>-0.067 berada di sebelah kanan (-1, 0)</strong>, sistem adalah <strong>STABIL</strong>.`,
+                    crossEn: `Crosses the negative real axis when Im = 0 (ω<sub>pc</sub> = √500 ≈ <strong>22.36 rad/s</strong>) at Re = 2000 / (-60 × 500) = <strong>-0.067</strong>. Since <strong>-0.067 is to the right of (-1, 0)</strong>, the system is <strong>STABLE</strong>.`
+                },
+                ex3: {
+                    sub: `$$H(j\\omega) = \\frac{50000}{j\\omega(10 + j\\omega)(20 + j\\omega)}$$`,
+                    conjMs: `
+                        <div class="text-left text-xs sm:text-sm space-y-2 p-1">
+                            <div><strong>a) Kembangkan penyebut dahulu:</strong>
+                                <div class="math-box text-center py-1">$$j\\omega(200 + j30\\omega - \\omega^2) = -30\\omega^2 + j\\omega(200 - \\omega^2)$$</div>
+                            </div>
+                            <div><strong>b) Darab konjugat</strong> <span class="text-slate-500">$-30\\omega^2 - j\\omega(200 - \\omega^2)$:</span>
+                                <div class="math-box text-center py-1">$$\\text{Re} = \\frac{-1500000\\omega^2}{D(\\omega)}, \\quad \\text{Im} = \\frac{-50000\\omega(200 - \\omega^2)}{D(\\omega)}$$</div>
+                            </div>
+                            <div class="text-xs text-slate-600 text-center">di mana $D(\\omega) = (-30\\omega^2)^2 + [\\omega(200-\\omega^2)]^2$</div>
+                        </div>
+                    `,
+                    conjEn: `
+                        <div class="text-left text-xs sm:text-sm space-y-2 p-1">
+                            <div><strong>a) Expand the denominator first:</strong>
+                                <div class="math-box text-center py-1">$$j\\omega(200 + j30\\omega - \\omega^2) = -30\\omega^2 + j\\omega(200 - \\omega^2)$$</div>
+                            </div>
+                            <div><strong>b) Multiply by the conjugate</strong> <span class="text-slate-500">$-30\\omega^2 - j\\omega(200 - \\omega^2)$:</span>
+                                <div class="math-box text-center py-1">$$\\text{Re} = \\frac{-1500000\\omega^2}{D(\\omega)}, \\quad \\text{Im} = \\frac{-50000\\omega(200 - \\omega^2)}{D(\\omega)}$$</div>
+                            </div>
+                            <div class="text-xs text-slate-600 text-center">where $D(\\omega) = (-30\\omega^2)^2 + [\\omega(200-\\omega^2)]^2$</div>
+                        </div>
+                    `,
+                    limitsMs: `• Apabila <strong>ω → 0⁺</strong>: Magnitud → <strong>∞</strong>, Fasa → <strong>-90°</strong> (Mula dari -j∞).<br>• Apabila <strong>ω → ∞</strong>: Magnitud → <strong>0</strong>, Fasa → <strong>-270°</strong> (Tamat di asalan).`,
+                    limitsEn: `• As <strong>ω → 0⁺</strong>: Magnitude → <strong>∞</strong>, Phase → <strong>-90°</strong> (Starts from -j∞).<br>• As <strong>ω → ∞</strong>: Magnitude → <strong>0</strong>, Phase → <strong>-270°</strong> (Ends at origin).`,
+                    crossMs: `Memotong paksi nyata negatif apabila Im = 0 (ω<sub>pc</sub> = √200 ≈ <strong>14.14 rad/s</strong>) pada Re = 50000 / (-30 × 200) = <strong>-8.33</strong>. Kerana <strong>-8.33 berada di sebelah kiri (-1, 0)</strong>, lengkungan mengelilingi (-1, 0) → <strong>TIDAK STABIL</strong>.`,
+                    crossEn: `Crosses the negative real axis when Im = 0 (ω<sub>pc</sub> = √200 ≈ <strong>14.14 rad/s</strong>) at Re = 50000 / (-30 × 200) = <strong>-8.33</strong>. Since <strong>-8.33 is to the left of (-1, 0)</strong>, the curve encircles (-1, 0) → <strong>UNSTABLE</strong>.`
+                }
+            };
+            const exNyq = nyqStepsMap[currentExample] || nyqStepsMap.ex1;
+
+            document.getElementById('nyquistGuideContent').innerHTML = `
+                <h3 class="font-bold text-slate-900 text-lg">
+                    ${isMs ? 'Langkah Mudah Melukis (Satu per Satu)' : 'Easy Steps to Draw (One by One)'}
+                </h3>
+                <ol class="space-y-3 list-decimal list-inside text-slate-700">
+                    <li class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-1.5">
+                        <strong>${isMs ? 'Langkah 1: Tukar huruf s jadi jω' : 'Step 1: Swap s with jω'}</strong>
+                        <p class="text-sm text-slate-600">${isMs ? 'Cuma ganti semua huruf <strong>s</strong> dengan <strong>jω</strong>. Senang je!' : 'Just replace every <strong>s</strong> with <strong>jω</strong>. Super easy!'}</p>
+                        <div class="math-box bg-white border border-slate-200 rounded-lg p-2 text-center text-sm">${exNyq.sub}</div>
+                    </li>
+                    <li class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-1.5">
+                        <strong>${isMs ? 'Langkah 2: Asingkan "Kiri/Kanan" (Re) & "Atas/Bawah" (Im)' : 'Step 2: Split "Left/Right" (Re) & "Up/Down" (Im)'}</strong>
+                        <p class="text-sm text-slate-600">${isMs ? 'Kita nak hilangkan huruf <strong>j</strong> di bahagian bawah supaya tahu koordinat titik (x, y).' : 'We remove <strong>j</strong> from the bottom so we know the exact (x, y) dot.'}</p>
+                        <div class="math-box bg-white border border-slate-200 rounded-lg p-2 text-center text-sm">${isMs ? exNyq.conjMs : exNyq.conjEn}</div>
+                    </li>
+                    <li class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-1">
+                        <strong>${isMs ? 'Langkah 3: Cari Tempat Mula & Tempat Berhenti' : 'Step 3: Find Start & Stop Points'}</strong>
+                        <div class="text-sm text-slate-700 mt-1 leading-relaxed">${isMs ? exNyq.limitsMs : exNyq.limitsEn}</div>
+                        <div class="text-xs text-cyan-800 bg-cyan-50 border border-cyan-100 rounded-lg px-2.5 py-1.5 mt-1">
+                            ${isMs ? `Titik pertama kita dalam jadual (ω = ${startPt.w}): <strong>gerak ke (${startPt.re.toFixed(2)}, ${startPt.im.toFixed(2)})</strong>` : `Our first dot in the table (ω = ${startPt.w}): <strong>go to (${startPt.re.toFixed(2)}, ${startPt.im.toFixed(2)})</strong>`}
+                        </div>
+                    </li>
+                    <li class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-1">
+                        <strong>${isMs ? 'Langkah 4: Lukis Cermin & Tengok Pangkah Merah (-1, 0)' : 'Step 4: Draw Mirror & Check Red Cross (-1, 0)'}</strong>
+                        <p class="text-sm text-slate-600">${isMs ? 'Lipat graf biru ke atas macam cermin (garis putus-putus). Lepas tu tengok ada kena pangkah merah tak:' : 'Flip the blue line like a mirror (dashed line). Then check the red cross:'}</p>
+                        <div class="text-sm text-slate-700 mt-1 leading-relaxed">${isMs ? exNyq.crossMs : exNyq.crossEn}</div>
+                    </li>
+                </ol>
+                <div class="p-4 rounded-xl border-2 ${isStable ? 'bg-emerald-50 border-emerald-500 text-emerald-950' : 'bg-rose-50 border-rose-500 text-rose-950'}">
+                    <div class="text-xs font-bold uppercase tracking-wider mb-1">
+                        ${isMs ? 'Keputusan Akhir (Selamat atau Bahaya?)' : 'Final Verdict (Safe or Danger?)'}
+                    </div>
+                    <div class="font-extrabold text-base">
+                        ${isStable
+                            ? (isMs ? '✅ SELAMAT / STABIL (Tak keliling pangkah merah!)' : '✅ SAFE / STABLE (Misses the red cross!)')
+                            : (isMs ? '❌ BAHAYA / TIDAK STABIL (Keliling pangkah merah!)' : '❌ DANGER / UNSTABLE (Wraps the red cross!)')}
+                    </div>
+                </div>
+            `;
+
+            // Populate Nyquist Table
+            const tbody = document.getElementById('nyquistTableBody');
+            tbody.innerHTML = sys.sampleFreqs.map((freq, idx) => {
+                const p = evalNyquistPoint(sys, freq);
+                const isActive = idx === nyqPointIndex;
+                return `<tr onclick="jumpToNyqPoint(${idx})" class="cursor-pointer hover:bg-cyan-50/60 transition ${isActive ? 'row-active' : ''}">
+                    <td class="p-2.5 border-r border-slate-200 font-bold bg-slate-50/80">${freq}</td>
+                    <td class="p-2.5 border-r border-slate-200">${p.re.toFixed(3)}</td>
+                    <td class="p-2.5 border-r border-slate-200">${p.im.toFixed(3)}</td>
+                    <td class="p-2.5 border-r border-slate-200 font-semibold text-indigo-800">${p.magLin.toFixed(3)}</td>
+                    <td class="p-2.5 font-semibold text-pink-800">${p.phaseDeg.toFixed(1)}°</td>
+                </tr>`;
+            }).join('');
+        }
+
+        function drawNyquistPlot(overrideW = null) {
+            const canvas = document.getElementById('nyquistCanvas');
+            if (!canvas) return;
+            const rect = canvas.parentElement.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) return;
+
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            const ctx = canvas.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            const width = rect.width;
+            const height = rect.height;
+            ctx.clearRect(0, 0, width, height);
+
+            const sys = systems[currentExample];
+            const showMirror = document.getElementById('toggleNyqMirror').checked;
+
+            // Compute sensible view bounds (always include (-1, 0) and origin)
+            let minRe = -1.8, maxRe = 1.2, minIm = -1.8, maxIm = 1.2;
+            const samplePts = sys.sampleFreqs.map(w => evalNyquistPoint(sys, w));
+            samplePts.forEach(p => {
+                // Clamp extreme integrator points so the (-1,0) region stays readable
+                const r = Math.max(-5, Math.min(5, p.re));
+                const im = Math.max(-5, Math.min(5, p.im));
+                minRe = Math.min(minRe, r - 0.5);
+                maxRe = Math.max(maxRe, r + 0.5);
+                minIm = Math.min(minIm, im - 0.5, -im - 0.5);
+                maxIm = Math.max(maxIm, im + 0.5, -im + 0.5);
+            });
+
+            const pad = 36;
+            const scaleX = (width - pad * 2) / (maxRe - minRe);
+            const scaleY = (height - pad * 2) / (maxIm - minIm);
+            const scale = Math.min(scaleX, scaleY);
+            const cx = width / 2 - ((minRe + maxRe) / 2) * scale;
+            const cy = height / 2 + ((minIm + maxIm) / 2) * scale;
+
+            const toX = (re) => cx + re * scale;
+            const toY = (im) => cy - im * scale;
+
+            // Grid axes
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(0, toY(0));
+            ctx.lineTo(width, toY(0));
+            ctx.moveTo(toX(0), 0);
+            ctx.lineTo(toX(0), height);
+            ctx.stroke();
+
+            ctx.fillStyle = '#475569';
+            ctx.font = 'bold 11px Inter';
+            ctx.fillText('Re', width - 22, toY(0) - 6);
+            ctx.fillText('Im', toX(0) + 6, 16);
+
+            // Unit circle guide
+            ctx.beginPath();
+            ctx.arc(toX(0), toY(0), scale, 0, Math.PI * 2);
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.setLineDash([4, 4]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Critical point (-1, 0)
+            const critX = toX(-1), critY = toY(0);
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(critX - 6, critY - 6); ctx.lineTo(critX + 6, critY + 6);
+            ctx.moveTo(critX + 6, critY - 6); ctx.lineTo(critX - 6, critY + 6);
+            ctx.stroke();
+            ctx.fillStyle = '#dc2626';
+            ctx.font = 'bold 11px Inter';
+            ctx.fillText('(-1, 0)', critX - 20, critY - 10);
+
+            // Smooth full curve (up to active point frequency)
+            const logMin = Math.log10(sys.wMin);
+            const activeW = overrideW !== null ? overrideW : sys.sampleFreqs[nyqPointIndex];
+            const logActive = Math.log10(activeW);
+            const steps = 250;
+
+            // Mirror (w < 0)
+            if (showMirror) {
+                ctx.beginPath();
+                ctx.strokeStyle = '#0891b2';
+                ctx.globalAlpha = 0.45;
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 4]);
+                for (let i = 0; i <= steps; i++) {
+                    const w = Math.pow(10, logMin + (i / steps) * (logActive - logMin));
+                    const p = evalNyquistPoint(sys, w);
+                    const x = toX(p.re), y = toY(-p.im);
+                    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.globalAlpha = 1.0;
+            }
+
+            // Positive frequency curve (w > 0)
+            ctx.beginPath();
+            ctx.strokeStyle = '#0284c7';
+            ctx.lineWidth = 3;
+            for (let i = 0; i <= steps; i++) {
+                const w = Math.pow(10, logMin + (i / steps) * (logActive - logMin));
+                const p = evalNyquistPoint(sys, w);
+                const x = toX(p.re), y = toY(p.im);
+                if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+
+            // Plot discrete sample dots up to nyqPointIndex
+            for (let i = 0; i <= nyqPointIndex; i++) {
+                const p = samplePts[i];
+                const x = toX(p.re), y = toY(p.im);
+                const isLatest = i === nyqPointIndex;
+
+                if (isLatest) {
+                    ctx.beginPath();
+                    ctx.arc(x, y, 10, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(245, 158, 11, 0.35)';
+                    ctx.fill();
+                }
+
+                ctx.beginPath();
+                ctx.arc(x, y, isLatest ? 6 : 4, 0, Math.PI * 2);
+                ctx.fillStyle = isLatest ? '#f59e0b' : '#0284c7';
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+
+            // Moving phasor vector from origin (0,0) to current tip
+            if (overrideW !== null) {
+                const tip = evalNyquistPoint(sys, overrideW);
+                const ox = toX(0), oy = toY(0);
+                const tx = toX(tip.re), ty = toY(tip.im);
+                ctx.beginPath();
+                ctx.moveTo(ox, oy);
+                ctx.lineTo(tx, ty);
+                ctx.strokeStyle = '#10b981';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.arc(tx, ty, 7, 0, Math.PI * 2);
+                ctx.fillStyle = '#10b981';
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+        }
+
+        // ==========================================
+        // 9. NAVIGATION & INITIALIZATION
+        // ==========================================
+        function switchMode(mode) {
+            stopNyqAutoPlay();
+            stopBodeAuto();
+            currentMode = mode;
+            updateUI();
+        }
+
+        function setBodeStep(step) {
+            stopBodeAuto();
+            currentBodeStep = step;
+            updateBodeUI();
+            drawBodePlots();
+            if (window.renderMathInElement) {
+                renderMathInElement(document.body, {
+                    delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }]
+                });
+            }
+        }
+
+        function stopBodeAuto() {
+            if (bodeAutoTimer) {
+                clearInterval(bodeAutoTimer);
+                bodeAutoTimer = null;
+            }
+            const t = document.getElementById('bodeAutoText');
+            if (t) t.textContent = currentLang === 'ms' ? 'Main Automatik' : 'Auto Play';
+        }
+
+        function toggleBodeAuto() {
+            const sys = systems[currentExample];
+            if (bodeAutoTimer) { stopBodeAuto(); return; }
+            if (bodePointIndex >= sys.sampleFreqs.length - 1) bodePointIndex = 0;
+            const t = document.getElementById('bodeAutoText');
+            if (t) t.textContent = currentLang === 'ms' ? 'Berhenti' : 'Pause';
+            bodeAutoTimer = setInterval(() => {
+                if (bodePointIndex < sys.sampleFreqs.length - 1) {
+                    bodePointIndex++;
+                    updateBodeUI();
+                    drawBodePlots();
+                } else {
+                    stopBodeAuto();
+                }
+            }, 800);
+        }
+
+        function bodeNextPt() {
+            stopBodeAuto();
+            const sys = systems[currentExample];
+            if (bodePointIndex < sys.sampleFreqs.length - 1) bodePointIndex++;
+            updateBodeUI();
+            drawBodePlots();
+        }
+
+        function bodePrevPt() {
+            stopBodeAuto();
+            if (bodePointIndex > 0) bodePointIndex--;
+            updateBodeUI();
+            drawBodePlots();
+        }
+
+        function jumpToBodePt(idx) {
+            stopBodeAuto();
+            bodePointIndex = idx;
+            updateBodeUI();
+            drawBodePlots();
+        }
+
+        function updateBodeUI() {
+            const sys = systems[currentExample];
+            const isMs = currentLang === 'ms';
+
+            document.getElementById('bs1Num').textContent = isMs ? 'LANGKAH 1' : 'STEP 1';
+            document.getElementById('bs1Title').textContent = isMs ? 'Bentuk Piawai' : 'Proper Form';
+            document.getElementById('bs2Num').textContent = isMs ? 'LANGKAH 2' : 'STEP 2';
+            document.getElementById('bs2Title').textContent = isMs ? 'Plot Titik & Jadual' : 'Plot Points & Table';
+            document.getElementById('bs3Num').textContent = isMs ? 'LANGKAH 3' : 'STEP 3';
+            document.getElementById('bs3Title').textContent = isMs ? 'Lengkungan Sebenar' : 'Exact Curve';
+            document.getElementById('bs4Num').textContent = isMs ? 'ANALISIS' : 'ANALYSIS';
+            document.getElementById('bs4Title').textContent = isMs ? 'Ukur GM & PM' : 'Measure GM & PM';
+
+            for (let i = 1; i <= 4; i++) {
+                const btn = document.getElementById(`bodeStepBtn${i}`);
+                if (i === currentBodeStep) {
+                    btn.className = "p-3 rounded-xl border-2 text-left transition bg-indigo-50 border-indigo-600 shadow-sm";
+                } else {
+                    btn.className = "p-3 rounded-xl border-2 text-left transition bg-white border-slate-200 hover:border-indigo-300";
+                }
+            }
+
+            document.getElementById('bodePlotTitle').textContent = isMs ? 'Rajah Bode Interaktif' : 'Interactive Bode Diagram';
+            document.getElementById('bodePlotSub').textContent = isMs ? 'Magnitud (dB) & Fasa (°) melawan Frekuensi ω (Skala Log)' : 'Magnitude (dB) & Phase (°) vs Frequency ω (Log Scale)';
+            document.getElementById('lblBodeExact').textContent = isMs ? 'Lengkungan Sebenar' : 'Exact Curve';
+            document.getElementById('bodeNextPtText').textContent = isMs ? 'Plot Titik Seterusnya' : 'Plot Next Point';
+            document.getElementById('bodeTableTitle').textContent = isMs ? 'Jadual Nilai Plot Bode (Titik demi Titik)' : 'Bode Plot Value Table (Point-by-Point)';
+
+            const wNow = sys.sampleFreqs[bodePointIndex] ?? sys.sampleFreqs[0];
+            const valNow = sys.evalExact(wNow);
+            document.getElementById('bodePtCaption').innerHTML = isMs
+                ? `ω = <strong>${wNow}</strong> → <strong>${valNow.magDb.toFixed(1)} dB</strong>, <strong>${valNow.phaseDeg.toFixed(1)}°</strong>`
+                : `ω = <strong>${wNow}</strong> → <strong>${valNow.magDb.toFixed(1)} dB</strong>, <strong>${valNow.phaseDeg.toFixed(1)}°</strong>`;
+
+            const m = findMargins(sys);
+            const isStable = (m.pm === null || m.pm > 0) && (m.gm === null || m.gm > 0);
+            const guideEl = document.getElementById('bodeGuideContent');
+
+            if (currentBodeStep === 1) {
+                guideEl.innerHTML = `
+                    <h3 class="font-bold text-slate-900 text-lg">${isMs ? 'Langkah 1: Bentuk Piawai (Gantikan s = jω)' : 'Step 1: Proper Form (Substitute s = jω)'}</h3>
+                    <div class="math-box bg-slate-900 text-white rounded-xl p-4 text-center">${sys.latexProper}</div>
+                    <p class="text-slate-700">${isMs ? 'Tulis fungsi pindah dalam domain frekuensi dengan menggantikan <strong>s = jω</strong> supaya kita boleh mengira Magnitud (dB) dan Fasa (°).' : 'Rewrite the transfer function in frequency domain by substituting <strong>s = jω</strong> so we can calculate Magnitude (dB) and Phase (°).'}</p>
+                `;
+            } else if (currentBodeStep === 2) {
+                guideEl.innerHTML = `
+                    <h3 class="font-bold text-slate-900 text-lg">${isMs ? 'Langkah 2: Plot Titik demi Titik' : 'Step 2: Plot Point by Point'}</h3>
+                    <p class="text-slate-700">${isMs ? 'Gunakan butang <strong>"Plot Titik Seterusnya"</strong> atau klik mana-mana baris dalam jadual di bawah untuk melihat setiap titik dB dan Darjah (°) diplot di atas graf.' : 'Use the <strong>"Plot Next Point"</strong> button or click any row in the table below to see each dB and Degree (°) point plotted.'}</p>
+                `;
+            } else if (currentBodeStep === 3) {
+                guideEl.innerHTML = `
+                    <h3 class="font-bold text-slate-900 text-lg">${isMs ? 'Langkah 3: Lengkungan Sebenar' : 'Step 3: Exact Curve'}</h3>
+                    <p class="text-slate-700">${isMs ? 'Sambungkan semua titik untuk membentuk lengkungan penuh Magnitud (dB) dan Fasa (°). Pada frekuensi penjuru (ωc), lengkungan sebenar menyimpang sekitar <strong>±3 dB</strong> daripada garis asimptotik.' : 'Connect all points to form the complete Magnitude (dB) and Phase (°) curves. At corner frequencies (ωc), the exact curve deviates by <strong>±3 dB</strong>.'}</p>
+                `;
+            } else {
+                const gmTxt = m.gm === null ? '+∞ dB' : `${m.gm > 0 ? '+' : ''}${m.gm.toFixed(2)} dB (ω_pc = ${m.w_pc.toFixed(2)})`;
+                const pmTxt = m.pm === null ? 'N/A' : `${m.pm > 0 ? '+' : ''}${m.pm.toFixed(1)}° (ω_gc = ${m.w_gc.toFixed(2)})`;
+                guideEl.innerHTML = `
+                    <h3 class="font-bold text-slate-900 text-lg">${isMs ? 'Analisis Kestabilan (GM & PM)' : 'Stability Analysis (GM & PM)'}</h3>
+                    <div class="p-4 rounded-xl border-2 ${isStable ? 'bg-emerald-50 border-emerald-500 text-emerald-950' : 'bg-rose-50 border-rose-500 text-rose-950'}">
+                        <div class="font-extrabold text-base mb-2">${isStable ? (isMs ? '✅ SISTEM STABIL' : '✅ SYSTEM STABLE') : (isMs ? '❌ SISTEM TIDAK STABIL' : '❌ SYSTEM UNSTABLE')}</div>
+                        <div class="text-sm space-y-1">
+                            <div>• <strong>Gain Margin (GM):</strong> ${gmTxt}</div>
+                            <div>• <strong>Phase Margin (PM):</strong> ${pmTxt}</div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Populate Simple Bode Table
+            document.getElementById('bodeSimpleTableBody').innerHTML = sys.sampleFreqs.map((f, idx) => {
+                const ev = sys.evalExact(f);
+                return `<tr onclick="jumpToBodePt(${idx})" class="cursor-pointer hover:bg-indigo-50/50 transition ${idx === bodePointIndex ? 'row-active' : ''}">
+                    <td class="p-2.5 border-r border-slate-200 font-bold bg-slate-50/80">${f}</td>
+                    <td class="p-2.5 border-r border-slate-200 font-semibold text-indigo-800">${ev.magDb.toFixed(2)} dB</td>
+                    <td class="p-2.5 font-semibold text-pink-800">${ev.phaseDeg.toFixed(1)}°</td>
+                </tr>`;
+            }).join('');
+        }
+
+        function drawBodePlots() {
+            const sys = systems[currentExample];
+            drawSimpleBodeCanvas(document.getElementById('bodeMagCanvas'), sys, 'mag');
+            drawSimpleBodeCanvas(document.getElementById('bodePhaseCanvas'), sys, 'phase');
+        }
+
+        function drawSimpleBodeCanvas(canvas, sys, type) {
+            if (!canvas) return;
+            const rect = canvas.parentElement.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) return;
+
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            const ctx = canvas.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            const wPx = rect.width, hPx = rect.height;
+            ctx.clearRect(0, 0, wPx, hPx);
+
+            const pad = { top: 20, right: 20, bottom: 28, left: 52 };
+            const plotW = wPx - pad.left - pad.right;
+            const plotH = hPx - pad.top - pad.bottom;
+
+            const logMin = Math.log10(sys.wMin);
+            const logMax = Math.log10(sys.wMax);
+            const yMin = type === 'mag' ? sys.magMin : sys.phaseMin;
+            const yMax = type === 'mag' ? sys.magMax : sys.phaseMax;
+
+            const xToPx = (w) => pad.left + ((Math.log10(w) - logMin) / (logMax - logMin)) * plotW;
+            const yToPx = (val) => pad.top + plotH - ((val - yMin) / (yMax - yMin)) * plotH;
+
+            // Vertical Log Grid
+            ctx.font = '11px Inter';
+            ctx.textAlign = 'center';
+            for (let dec = Math.floor(logMin); dec <= Math.ceil(logMax); dec++) {
+                for (let mult = 1; mult <= 9; mult++) {
+                    const w = mult * Math.pow(10, dec);
+                    if (w < sys.wMin || w > sys.wMax) continue;
+                    const x = xToPx(w);
+                    ctx.beginPath();
+                    ctx.moveTo(x, pad.top);
+                    ctx.lineTo(x, pad.top + plotH);
+                    ctx.strokeStyle = mult === 1 ? '#cbd5e1' : '#e2e8f0';
+                    ctx.stroke();
+                    if (mult === 1) {
+                        ctx.fillStyle = '#64748b';
+                        ctx.fillText(w >= 1 ? w.toString() : w.toFixed(1), x, pad.top + plotH + 16);
+                    }
+                }
+            }
+
+            // Horizontal Grid
+            const yStep = type === 'mag' ? 20 : 45;
+            ctx.textAlign = 'right';
+            for (let yVal = Math.ceil(yMin / yStep) * yStep; yVal <= yMax; yVal += yStep) {
+                const y = yToPx(yVal);
+                ctx.beginPath();
+                ctx.moveTo(pad.left, y);
+                ctx.lineTo(pad.left + plotW, y);
+                if ((type === 'mag' && yVal === 0) || (type === 'phase' && yVal === -180)) {
+                    ctx.strokeStyle = '#ef4444';
+                    ctx.setLineDash([4, 4]);
+                } else {
+                    ctx.strokeStyle = '#e2e8f0';
+                    ctx.setLineDash([]);
+                }
+                ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.fillStyle = ((type === 'mag' && yVal === 0) || (type === 'phase' && yVal === -180)) ? '#dc2626' : '#64748b';
+                ctx.fillText(yVal + (type === 'phase' ? '°' : ''), pad.left - 8, y + 4);
+            }
+
+            // Exact Curve
+            if (document.getElementById('toggleBodeExact').checked) {
+                ctx.beginPath();
+                ctx.strokeStyle = type === 'mag' ? '#4f46e5' : '#db2777';
+                ctx.lineWidth = 2.5;
+                for (let i = 0; i <= 250; i++) {
+                    const w = Math.pow(10, logMin + (i / 250) * (logMax - logMin));
+                    const ev = sys.evalExact(w);
+                    const x = xToPx(w);
+                    const y = Math.max(pad.top, Math.min(pad.top + plotH, yToPx(type === 'mag' ? ev.magDb : ev.phaseDeg)));
+                    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+            }
+
+            // Discrete plotted dots up to bodePointIndex
+            for (let i = 0; i <= bodePointIndex; i++) {
+                const w = sys.sampleFreqs[i];
+                const ev = sys.evalExact(w);
+                const val = type === 'mag' ? ev.magDb : ev.phaseDeg;
+                const x = xToPx(w);
+                const y = Math.max(pad.top, Math.min(pad.top + plotH, yToPx(val)));
+                const isLatest = i === bodePointIndex;
+
+                if (isLatest) {
+                    ctx.beginPath();
+                    ctx.arc(x, y, 9, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(245, 158, 11, 0.35)';
+                    ctx.fill();
+                }
+                ctx.beginPath();
+                ctx.arc(x, y, isLatest ? 5.5 : 4, 0, Math.PI * 2);
+                ctx.fillStyle = isLatest ? '#f59e0b' : (type === 'mag' ? '#4f46e5' : '#db2777');
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1.8;
+                ctx.stroke();
+            }
+        }
+
+        function setStep(step) {
+            stopAutoPlot();
+            stopNyqAutoPlay();
+            currentStep = step;
+            if (step === 3) {
+                activePlotTarget = systems[currentExample].parts[0].id;
+                activePointIndex = 0;
+                isPointModeActive = true;
+            } else if (step === 4) {
+                activePlotTarget = 'overall';
+                activePointIndex = 0;
+                isPointModeActive = true;
+            } else if (step === 7) {
+                nyqPointIndex = 0;
+            }
+            updateUI();
+        }
+
+        function nextStep() {
+            if (currentStep < 7) setStep(currentStep + 1);
+        }
+
+        function prevStep() {
+            if (currentStep > 1) setStep(currentStep - 1);
+        }
+
+        function changeExample(val) {
+            stopNyqAutoPlay();
+            stopBodeAuto();
+            currentExample = val;
+            nyqPointIndex = 0;
+            bodePointIndex = 0;
+            updateUI();
+        }
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'ms' ? 'en' : 'ms';
+            updateUI();
+        }
+
+        window.addEventListener('resize', () => {
+            if (currentMode === 'bode') drawBodePlots();
+            else drawNyquistPlot();
+        });
+        window.onload = function () {
+            updateUI();
+        };
+    </script>
+</body>
+</html>
